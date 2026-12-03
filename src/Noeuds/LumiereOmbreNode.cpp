@@ -20,6 +20,7 @@ void LumiereOmbreNode::changement_shadowmap(){
 
 void LumiereOmbreNode::BindShadowEditeur(EditorContext& variables, int& slotTexture){
     if (!(est_allume && Ombre)) return;
+    if (slotTexture >= 16) return;//securité si on depasse le nb de textures
     rlActiveTextureSlot(slotTexture);
     rlEnableTexture(texture_ombre.depth.id);
     for (auto& [nom_shader, shader] : variables.gestionnaire_shaders->dictionnaire_shaders) {
@@ -133,9 +134,9 @@ SoleilNode::SoleilNode(){
     type = "SoleilNode";
 }
 
-SoleilNode::~SoleilNode() {
-    UnloadShadowmapRenderTexture(texture_ombre);
-}
+//SoleilNode::~SoleilNode() {
+//    UnloadShadowmapRenderTexture(texture_ombre);
+//}
 
 void SoleilNode::Update(EditorContext& variables){
     if (!est_allume) {
@@ -246,7 +247,7 @@ std::string SoleilNode::GetInitCode(EditorContext& variables){
     code << "Vector3 couleur_" << nom << "= {" << std::to_string(couleur_lumiere.x) <<"f,"<< std::to_string(couleur_lumiere.y) <<"f,"<< std::to_string(couleur_lumiere.z)<<"f};\n";
     code << "float puissance_" << nom << " = " << std::to_string(puissance) <<"f;\n";
     if(Ombre){
-        code << "int slot_" << nom << " = 12+"<< index_ombre <<";\n";
+        code << "int slot_" << nom << " = 6+"<< index_ombre <<";\n";
         code << "RenderTexture2D texture_ombre_" << nom << " = LoadShadowmapRenderTexture(" << std::to_string(res_shadowmap) << "," << std::to_string(res_shadowmap) << ");\n";
         code << "Camera3D ombre_cam_" << nom << " = {0};\n";
         code << "ombre_cam_" << nom <<".projection = CAMERA_ORTHOGRAPHIC;\n";
@@ -287,15 +288,14 @@ BoundingBox SoleilNode::GetBoiteCollision(){
 }
 
 
-
 ///////////spotlight////////////
 SpotNode::SpotNode(){
     direction = {0.0f, -1.0f, 0.0f};
     position = {0.0f, 1.0f, 0.0f};
     couleur_lumiere = {1.0f, 1.0f, 1.0f};
     taille = {1.0f, 1.0f, 1.0f};
-    nom_uniform_vp = "lightVPSpot";
-    nom_uniform_shadow = "shadowMapSpot";
+    nom_uniform_vp = "lightVPSpot[" + std::to_string(index_spot) + "]";
+    nom_uniform_shadow = "shadowMapSpot[" + std::to_string(index_spot) + "]";
     ombre_cam.projection = CAMERA_PERSPECTIVE;
     ombre_cam.position = {0.0f, 0.0f, 0.0f};//ça va etre change apres mais oklm securite
     ombre_cam.fovy = angle;
@@ -305,26 +305,25 @@ SpotNode::SpotNode(){
     type = "SpotNode";
 }
 
-SpotNode::~SpotNode(){
-    UnloadShadowmapRenderTexture(texture_ombre);
-}
+//SpotNode::~SpotNode(){
+//    UnloadShadowmapRenderTexture(texture_ombre);
+//}
 
 
 void SpotNode::Update(EditorContext& variables){
     if (!est_allume) {
         //eteint puissance = 0
-        variables.variables_globales["spotPower"] = 0.0f;
+        variables.variables_globales["spotPower[" + std::to_string(index_spot) + "]"] = 0.0f;
         return;
     }
 
-    //un sele soleil
-    //variables uniques.
-    variables.variables_globales["spotDirection"] = this->direction;
-    variables.variables_globales["spotColor"] = this->couleur_lumiere;
-    variables.variables_globales["spotPower"] = this->puissance;
-    variables.variables_globales["spotAngle"] = this->angle;
-    variables.variables_globales["spotPos"] = this->position;
-    variables.variables_globales["spotPorte"] = this->porte;
+    //variables uniques
+    variables.variables_globales["spotDirection[" + std::to_string(index_spot) + "]"] = this->direction;
+    variables.variables_globales["spotColor[" + std::to_string(index_spot) + "]"] = this->couleur_lumiere;
+    variables.variables_globales["spotPower[" + std::to_string(index_spot) + "]"] = this->puissance;
+    variables.variables_globales["spotAngle[" + std::to_string(index_spot) + "]"] = this->angle;
+    variables.variables_globales["spotPos[" + std::to_string(index_spot) + "]"] = this->position;
+    variables.variables_globales["spotPorte[" + std::to_string(index_spot) + "]"] = this->porte;
 
     Vector3 dir_norm = Vector3Normalize(this->direction);
     
@@ -356,7 +355,7 @@ std::string SpotNode::GetInitCode(EditorContext& variables){
     code << "float spotangle_" << nom << " = " << std::to_string(angle) << "f;\n";
     code << "float spotporte_" << nom << " = " << std::to_string(porte) << "f;\n";
     if(Ombre){
-        code << "int slot_" << nom << " = 12+"<< index_ombre <<";\n";
+        code << "int slot_" << nom << " = 6+"<< index_ombre <<";\n";
         code << "RenderTexture2D texture_ombre_" << nom << " = LoadShadowmapRenderTexture(" << std::to_string(res_shadowmap) << "," << std::to_string(res_shadowmap) << ");\n";
         code << "Camera3D ombre_cam_" << nom << " = {0};\n";
         code << "ombre_cam_" << nom <<".projection = CAMERA_PERSPECTIVE;\n";

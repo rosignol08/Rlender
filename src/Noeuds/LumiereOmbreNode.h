@@ -42,7 +42,6 @@ class SoleilNode : public LumiereOmbreNode {
         Vector3 direction;
 
         SoleilNode();
-        ~SoleilNode() override;
         void Update(EditorContext& variables) override;
         void Draw(EditorContext& variables) override;
         std::unique_ptr<SceneNode> Cloner() override;
@@ -57,6 +56,7 @@ class SoleilNode : public LumiereOmbreNode {
 
 class SpotNode : public LumiereOmbreNode {
     public:
+        int index_spot = 0;
         float porte = 1.0f;
         float angle = 45.0f;//angle cone
         float angle_interieur = 30.0f; //adoucissement bords
@@ -65,7 +65,6 @@ class SpotNode : public LumiereOmbreNode {
         //nom_uniform_vp = "lightVPSpot";
         //nom_uniform_shadow = "shadowMapSpot";
         SpotNode();
-        ~SpotNode() override;
         
         void Update(EditorContext& variables) override;
         void Draw(EditorContext& variables) override;

@@ -1,6 +1,6 @@
 #include "SceneManager.h"
 
-
+//#include <GL/gl.h> 
 void SceneManager::GenererOmbres(EditorContext& variables) {
     for (auto& noeud : sceneNodes) {
         noeud->GenererOmbreEditeur(variables, sceneNodes);
@@ -9,8 +9,11 @@ void SceneManager::GenererOmbres(EditorContext& variables) {
 
 //une boucle qui parcours les noeuds et les dessines chacuns
 void SceneManager::DrawScene(EditorContext& variables, bool drawGizmos){
-    int slotTexture = 12; //pour pas écraser les textures (Albedo = 0, Normal = 1, etc.)
-    
+    int slotTexture = 6; //pour pas écraser les textures (Albedo = 0, Normal = 1, etc.)
+    //debug
+    //int maxUnits = 0;
+    //glGetIntegerv(GL_MAX_TEXTURE_IMAGE_UNITS, &maxUnits);
+    //TraceLog(LOG_INFO, "Unites de texture : %d", maxUnits);
     for (auto& noeud : sceneNodes) {
         
         //SOLEIL ou spot
@@ -49,11 +52,11 @@ void SceneManager::DrawScene(EditorContext& variables, bool drawGizmos){
     }
 
     //clean
-    for (int i = 12; i < slotTexture; i++) {
+    for (int i = 6; i < slotTexture; i++) {
         rlActiveTextureSlot(i);
         rlDisableTexture();
     }
-
+    rlActiveTextureSlot(0);
     if(drawGizmos){
         //si on est pas en mode preview
         std::vector<SceneNode*> selection = GetSelection();
@@ -73,9 +76,22 @@ void SceneManager::DrawScene(EditorContext& variables, bool drawGizmos){
 void SceneManager::Update(Camera3D& camera_editeur, EditorContext& variables){
     variables.compteur_lumieres = 0;
     variables.variables_globales["sunPower"] = 0.0f;
-    variables.variables_globales["spotPower"] = 0.0f;
+    
     variables.variables_globales["temps"] = (float)GetTime(); //normalement c'est un double mais osef
     variables.variables_globales["viewPos"] = camera_editeur.position;//le point de vue de la vraie camera
+    
+    int idx = 0;
+    for (auto& n : sceneNodes) {
+        if (n->GetType() == "SpotNode") {
+            SpotNode* s = static_cast<SpotNode*>(n.get());
+            s->index_spot = idx;//recalcul de l'id du spot
+            s->nom_uniform_vp     = "lightVPSpot["   + std::to_string(idx) + "]";
+            s->nom_uniform_shadow = "shadowMapSpot[" + std::to_string(idx) + "]";
+            idx++;
+            variables.variables_globales["spotPower[" + std::to_string(s->index_spot) + "]"] = 0.0f;
+        }
+    }
+    variables.variables_globales["spotCount"] = idx;   // int
     //les obj
     
     for(auto& noeud : sceneNodes) {
