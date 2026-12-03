@@ -89,6 +89,7 @@ void SceneManager::Update(Camera3D& camera_editeur, EditorContext& variables){
             s->nom_uniform_shadow = "shadowMapSpot[" + std::to_string(idx) + "]";
             idx++;
             variables.variables_globales["spotPower[" + std::to_string(s->index_spot) + "]"] = 0.0f;
+            std::cout << s->nom << " : " << s->index_spot << std::endl;
         }
     }
     variables.variables_globales["spotCount"] = idx;   // int
