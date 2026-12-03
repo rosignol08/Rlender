@@ -42,7 +42,7 @@ class SoleilNode : public LumiereOmbreNode {
         Vector3 direction;
 
         SoleilNode();
-        
+        ~SoleilNode() override;
         void Update(EditorContext& variables) override;
         void Draw(EditorContext& variables) override;
         std::unique_ptr<SceneNode> Cloner() override;
@@ -65,6 +65,7 @@ class SpotNode : public LumiereOmbreNode {
         //nom_uniform_vp = "lightVPSpot";
         //nom_uniform_shadow = "shadowMapSpot";
         SpotNode();
+        ~SpotNode() override;
         
         void Update(EditorContext& variables) override;
         void Draw(EditorContext& variables) override;

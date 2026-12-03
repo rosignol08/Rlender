@@ -72,6 +72,8 @@ void SceneManager::DrawScene(EditorContext& variables, bool drawGizmos){
 
 void SceneManager::Update(Camera3D& camera_editeur, EditorContext& variables){
     variables.compteur_lumieres = 0;
+    variables.variables_globales["sunPower"] = 0.0f;
+    variables.variables_globales["spotPower"] = 0.0f;
     variables.variables_globales["temps"] = (float)GetTime(); //normalement c'est un double mais osef
     variables.variables_globales["viewPos"] = camera_editeur.position;//le point de vue de la vraie camera
     //les obj

@@ -133,6 +133,10 @@ SoleilNode::SoleilNode(){
     type = "SoleilNode";
 }
 
+SoleilNode::~SoleilNode() {
+    UnloadShadowmapRenderTexture(texture_ombre);
+}
+
 void SoleilNode::Update(EditorContext& variables){
     if (!est_allume) {
         //eteint puissance = 0
@@ -299,6 +303,10 @@ SpotNode::SpotNode(){
     near_ombre = 0.5f;
     far_ombre  = porte;
     type = "SpotNode";
+}
+
+SpotNode::~SpotNode(){
+    UnloadShadowmapRenderTexture(texture_ombre);
 }
 
 
