@@ -33,8 +33,6 @@ class LumiereOmbreNode : public SceneNode {
         std::string GetShadowBindCode(EditorContext&) override;
         std::string GetShadowUnbindCode() override;
         std::string GetCleanupCode()override;
-        //std::string GetType() const override;
-        //BoundingBox GetBoiteCollision() override;
 };
 
 class SoleilNode : public LumiereOmbreNode {

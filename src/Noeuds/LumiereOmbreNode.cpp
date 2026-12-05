@@ -2,7 +2,8 @@
 
 LumiereOmbreNode::LumiereOmbreNode(){
     res_shadowmap = 1024;//valeur par defaut on a plus besoin de la valeur générale dans utils.h
-    texture_ombre = LoadShadowmapRenderTexture(res_shadowmap,res_shadowmap);
+    //texture_ombre = LoadShadowmapRenderTexture(res_shadowmap,res_shadowmap); plus faire ça par défaut
+    texture_ombre.id = 0;
     emetOmbre = false;
     recoitOmbre = false;
 }
@@ -10,16 +11,30 @@ LumiereOmbreNode::LumiereOmbreNode(){
 LumiereOmbreNode::~LumiereOmbreNode(){
     //destructeur
     UnloadShadowmapRenderTexture(texture_ombre);
+    texture_ombre = {};
 }
 
 void LumiereOmbreNode::changement_shadowmap(){
+    // si Ombre est vrai et que texture_ombre.id == 0 : créer ;
+    // si Ombre est vrai et que la résolution a changé : recréer ;
+    // si Ombre est faux et que texture_ombre.id != 0 : décharger et remettre à {}.
     //reallocation texture shadow map
-    UnloadShadowmapRenderTexture(texture_ombre);
-    texture_ombre = LoadShadowmapRenderTexture(res_shadowmap,res_shadowmap);
+    if(Ombre){
+        if(texture_ombre.id == 0){
+            texture_ombre = LoadShadowmapRenderTexture(res_shadowmap,res_shadowmap);
+        }else{
+            UnloadShadowmapRenderTexture(texture_ombre);
+            texture_ombre = LoadShadowmapRenderTexture(res_shadowmap,res_shadowmap);
+        }
+    }else if(!Ombre && texture_ombre.id != 0){
+        UnloadShadowmapRenderTexture(texture_ombre);
+        texture_ombre = {};
+        texture_ombre.id = 0;
+    }
 }
 
 void LumiereOmbreNode::BindShadowEditeur(EditorContext& variables, int& slotTexture){
-    if (!(est_allume && Ombre)) return;
+    if (!(est_allume && Ombre) || texture_ombre.id == 0) return;
     if (slotTexture >= 16) return;//securité si on depasse le nb de textures
     rlActiveTextureSlot(slotTexture);
     rlEnableTexture(texture_ombre.depth.id);
@@ -36,7 +51,7 @@ void LumiereOmbreNode::BindShadowEditeur(EditorContext& variables, int& slotText
 
 
 void LumiereOmbreNode::GenererOmbreEditeur(EditorContext& variables, std::vector<std::unique_ptr<SceneNode>>& noeuds) {
-    if (!(est_allume && Ombre)) {return;}
+    if (!(est_allume && Ombre) || texture_ombre.id == 0) {return;}
 
     BeginTextureMode(texture_ombre);
     ClearBackground(WHITE);
@@ -93,7 +108,7 @@ std::string LumiereOmbreNode::GetShadowPassCode(EditorContext& Les_variables, st
 }
 
 std::string LumiereOmbreNode::GetShadowBindCode(EditorContext& Les_variables){
-    if(!(est_allume && Ombre)) return "";
+    if(!(est_allume && Ombre) ) return "";
     std::stringstream code;
     code << "rlActiveTextureSlot(slot_" << nom << ");\n";
     code << "rlEnableTexture(texture_ombre_" << nom << ".depth.id);\n";
@@ -201,6 +216,7 @@ std::unique_ptr<SceneNode> SoleilNode::Cloner(){
     static unsigned int compteur_Soleil_clones = 0; //logiquement on a un compteur pour les clones
     clone->nom = this->nom + "_" + std::to_string(compteur_Soleil_clones); // nouveau nom
     compteur_Soleil_clones++;
+    clone->changement_shadowmap();
     return clone;
 }
 
@@ -303,6 +319,7 @@ SpotNode::SpotNode(){
     near_ombre = 0.5f;
     far_ombre  = porte;
     type = "SpotNode";
+    changement_shadowmap();
 }
 
 //SpotNode::~SpotNode(){
@@ -415,7 +432,7 @@ std::string SpotNode::GetUpdateCode(EditorContext& variables){
         code << "    SetShaderValue(" << s_var << ", loc_spotcol_" << this->nom << "_" << s_var << ", &spotcouleur_" << this->nom << ", SHADER_UNIFORM_VEC3);\n";
         code << "    SetShaderValue(" << s_var << ", loc_spotpow_" << this->nom << "_" << s_var << ", &spotpuissance_" << this->nom << ", SHADER_UNIFORM_FLOAT);\n";
         code << "    SetShaderValue(" << s_var << ", loc_spotangle_" << this->nom << "_" << s_var << ", &spotangle_" << this->nom << ", SHADER_UNIFORM_FLOAT);\n";
-        code << "    SetShaderValue(" << s_var << ", loc_spotporte_" << this->nom << "_" << s_var << ", &spotangle_" << this->nom << ", SHADER_UNIFORM_FLOAT);\n";
+        code << "    SetShaderValue(" << s_var << ", loc_spotporte_" << this->nom << "_" << s_var << ", &spotporte_" << this->nom << ", SHADER_UNIFORM_FLOAT);\n";
     }
     if(Ombre){
         code << "Vector3 dir_norm_"<< nom << " = Vector3Normalize(spotdir_" << nom << ");\n";
@@ -533,8 +550,7 @@ RenderTexture2D LoadShadowmapRenderTexture(int width, int height){
 
 // Unload shadowmap render texture from GPU memory (VRAM)
 void UnloadShadowmapRenderTexture(RenderTexture2D target){
-    if (target.id > 0)
-    {
+    if (target.id > 0){
         // NOTE: Depth texture/renderbuffer is automatically
         // queried and deleted before deleting framebuffer
         rlUnloadFramebuffer(target.id);
