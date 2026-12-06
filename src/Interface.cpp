@@ -1245,21 +1245,27 @@ void Gerer_gizmo(Camera3D& camera, SceneManager& La_scene, EditorContext& Les_va
     );
 
     if (ImGuizmo::IsUsing()) {
+        ImGuizmo::OPERATION operationActuelle = Les_variables.gizmo_operation;
         ImGuizmo::DecomposeMatrixToComponents(modelFloat.v, translation, rotation, scale);
-        noeud->position = { translation[0], translation[1], translation[2] };
-        noeud->rotation = { rotation[0], rotation[1], rotation[2] };
-        noeud->taille   = { scale[0], scale[1], scale[2] };
-        //extraction directe du Quaternion sans passer par les angles d'Euler
-        float sx = (fabsf(scale[0]) > 0.0001f) ? scale[0] : 1.0f;
-        float sy = (fabsf(scale[1]) > 0.0001f) ? scale[1] : 1.0f;
-        float sz = (fabsf(scale[2]) > 0.0001f) ? scale[2] : 1.0f;
-        Matrix rotMat = {
-            modelFloat.v[0] / sx, modelFloat.v[4] / sy, modelFloat.v[8]  / sz, 0.0f,
-            modelFloat.v[1] / sx, modelFloat.v[5] / sy, modelFloat.v[9]  / sz, 0.0f,
-            modelFloat.v[2] / sx, modelFloat.v[6] / sy, modelFloat.v[10] / sz, 0.0f,
-            0.0f,                 0.0f,                 0.0f,                  1.0f
-        };
-        noeud->orientation = QuaternionNormalize(QuaternionFromMatrix(rotMat));
+        if (operationActuelle == ImGuizmo::TRANSLATE) {
+            noeud->position = { translation[0], translation[1], translation[2] };
+        }else if (operationActuelle == ImGuizmo::ROTATE) {
+            noeud->rotation = { rotation[0], rotation[1], rotation[2] };
+            //extraction directe du Quaternion sans passer par les angles d'Euler
+            float sx = (fabsf(scale[0]) > 0.0001f) ? scale[0] : 1.0f;
+            float sy = (fabsf(scale[1]) > 0.0001f) ? scale[1] : 1.0f;
+            float sz = (fabsf(scale[2]) > 0.0001f) ? scale[2] : 1.0f;
+            Matrix rotMat = {
+                modelFloat.v[0] / sx, modelFloat.v[4] / sy, modelFloat.v[8]  / sz, 0.0f,
+                modelFloat.v[1] / sx, modelFloat.v[5] / sy, modelFloat.v[9]  / sz, 0.0f,
+                modelFloat.v[2] / sx, modelFloat.v[6] / sy, modelFloat.v[10] / sz, 0.0f,
+                0.0f,                 0.0f,                 0.0f,                  1.0f
+            };
+            noeud->orientation = QuaternionNormalize(QuaternionFromMatrix(rotMat));
+        }else if (operationActuelle == ImGuizmo::SCALE) {
+            noeud->taille = { scale[0], scale[1], scale[2] };
+        }
+
         Les_variables.flag_changements = true;
     }
 

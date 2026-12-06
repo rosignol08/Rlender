@@ -41,10 +41,16 @@ class SceneNode {
             return BoundingBox{{0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f}};
         }
     virtual Matrix GetMatriceMonde() const {
-        Matrix m = MatrixScale(taille.x, taille.y, taille.z);
-        m = MatrixMultiply(m, QuaternionToMatrix(orientation));//({rotation.x * DEG2RAD, rotation.y * DEG2RAD, rotation.z * DEG2RAD}));
-        m = MatrixMultiply(m, MatrixTranslate(position.x, position.y, position.z));
-        return m;
+        //ancienne version je la garde au cas où
+        //Matrix m = MatrixScale(taille.x, taille.y, taille.z);
+        //m = MatrixMultiply(m, QuaternionToMatrix(orientation));//({rotation.x * DEG2RAD, rotation.y * DEG2RAD, rotation.z * DEG2RAD}));
+        //m = MatrixMultiply(m, MatrixTranslate(position.x, position.y, position.z));
+        //return m;
+        Matrix matScale = MatrixScale(taille.x, taille.y, taille.z);
+        Matrix matRot   = QuaternionToMatrix(orientation);
+        Matrix matTrans = MatrixTranslate(position.x, position.y, position.z);
+        //Scale -> Rotation -> Translation
+        return MatrixMultiply(MatrixMultiply(matScale, matRot), matTrans);
     }
     virtual BoundingBox GetBoiteLocale() const {
         return BoundingBox{ {-0.5f, -0.5f, -0.5f}, {0.5f, 0.5f, 0.5f} };
