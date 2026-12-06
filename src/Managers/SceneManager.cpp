@@ -75,6 +75,7 @@ void SceneManager::DrawScene(EditorContext& variables, bool drawGizmos){
 
 void SceneManager::Update(Camera3D& camera_editeur, EditorContext& variables){
     variables.compteur_lumieres = 0;
+    variables.compteur_area_light = 0;
     variables.variables_globales["sunPower"] = 0.0f;
     
     variables.variables_globales["temps"] = (float)GetTime(); //normalement c'est un double mais osef
@@ -100,6 +101,7 @@ void SceneManager::Update(Camera3D& camera_editeur, EditorContext& variables){
         noeud->Update(variables);
     }
     variables.variables_globales["lightCount"] = variables.compteur_lumieres;
+    variables.variables_globales["areaLightCount"] = variables.compteur_area_light;
 }
 
 //ça ajoute un cube simplement
@@ -270,6 +272,27 @@ void SceneManager::AjouterSpot(){
     }
     //on fait comme ça :
     sceneNodes.push_back(std::make_unique<SpotNode>());
+    sceneNodes.back()->nom = nom_test; //nouveau nom
+    SetSelection(sceneNodes.back().get());
+}
+
+void SceneManager::AjouterArea(){
+    unsigned int compteur_Area = 0;
+    bool nom_deja_pris = true;
+    std::string nom_test;
+    while(nom_deja_pris == true){
+        nom_deja_pris = false;//je dit que de base on a un bon nom
+        nom_test = "Area_" + std::to_string(compteur_Area);
+        for(const auto & elem : sceneNodes){
+            if(elem->nom == nom_test){
+                nom_deja_pris = true;
+                compteur_Area++;
+                break;
+            }
+        }
+    }
+    //on fait comme ça :
+    sceneNodes.push_back(std::make_unique<AreaLightNode>());
     sceneNodes.back()->nom = nom_test; //nouveau nom
     SetSelection(sceneNodes.back().get());
 }

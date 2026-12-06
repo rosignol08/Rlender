@@ -25,7 +25,7 @@ class LumiereOmbreNode : public SceneNode {
 
         virtual ~LumiereOmbreNode();
         
-        void changement_shadowmap();
+        virtual void changement_shadowmap();
         //virtual void Maj_camera_Ombre() = 0; jsp si ça sert ou pas de deleguer dans une fonction autre que update
         void BindShadowEditeur(EditorContext& variables, int& slotTexture);
         void GenererOmbreEditeur(EditorContext&, std::vector<std::unique_ptr<SceneNode>>& noeuds);
@@ -46,7 +46,7 @@ class SoleilNode : public LumiereOmbreNode {
         std::string GetUpdateCode(EditorContext& variables) override;
         std::string GetDrawCode() override;
         std::string GetInitCode(EditorContext& variables) override;
-        std::string GetType() const {
+        std::string GetType() const override {
             return "SoleilNode";
         }
         BoundingBox GetBoiteCollision() override;
@@ -70,12 +70,34 @@ class SpotNode : public LumiereOmbreNode {
         std::string GetUpdateCode(EditorContext& variables) override;
         std::string GetDrawCode() override;
         std::string GetInitCode(EditorContext& variables) override;
-        std::string GetType() const {
+        std::string GetType() const override {
             return "SpotNode";
         }
         BoundingBox GetBoiteCollision() override;
 };
 
+class AreaLightNode : public LumiereOmbreNode{
+    public:
+    Vector3 direction;
+    Vector3 right;
+    Vector3 up;
+    int index_area;
+    float porte;
+    Model surface;
+    void changement_shadowmap() override;//redéclaration pour dire qu'on fait rien au cas où
+    AreaLightNode();
+    ~AreaLightNode();
+        void Update(EditorContext& variables) override;
+        void Draw(EditorContext& variables) override;
+        std::unique_ptr<SceneNode> Cloner() override;
+        std::string GetUpdateCode(EditorContext& variables) override;
+        std::string GetDrawCode() override;
+        std::string GetInitCode(EditorContext& variables) override;
+        std::string GetType() const override {
+            return "AreaLightNode";
+        }
+        BoundingBox GetBoiteCollision() override;
+};
 
 //fonction utilitaire pour les lumieres
 //Copyright (c) 2023-2025 TheManTheMythTheGameDev (@TheManTheMythTheGameDev)

@@ -65,7 +65,7 @@ void LightNode::changement_shadowmap(){
 void LightNode::Update(EditorContext& variables){
     //limite de 4 lumières differentes
     if (!est_allume) return;
-    if (variables.compteur_lumieres >= 4) return; 
+    if (variables.compteur_lumieres >= 4) return;
 
     //tableau des lumières "[0]" etc
     std::string i = "[" + std::to_string(variables.compteur_lumieres) + "]";
