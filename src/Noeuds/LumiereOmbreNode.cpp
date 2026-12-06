@@ -464,7 +464,9 @@ BoundingBox SpotNode::GetBoiteCollision(){
 }
 
 void SpotNode::Draw(EditorContext& variables){
-    Matrix matRot = MatrixRotateXYZ(Vector3{ rotation.x * DEG2RAD, rotation.y * DEG2RAD, rotation.z * DEG2RAD });
+    //Matrix matRot = MatrixRotateXYZ(Vector3{ rotation.x * DEG2RAD, rotation.y * DEG2RAD, rotation.z * DEG2RAD });
+    Matrix matRot   = QuaternionToMatrix(orientation);
+    
     direction = Vector3Transform(Vector3{0.0f, -1.0f, 0.0f}, matRot);
     Vector3 dir = Vector3Normalize(direction);
 
@@ -546,10 +548,16 @@ std::string AreaLightNode::GetDrawCode(){
 
 std::string AreaLightNode::GetInitCode(EditorContext& variables){return "";}
 std::string AreaLightNode::GetUpdateCode(EditorContext& variables){return "";}
+
 void AreaLightNode::Draw(EditorContext& variables){
+    //Matrix matScale = MatrixScale(taille.x, 1.0f, taille.z);
+    //Matrix matFlip  = MatrixRotateX(180.0f * DEG2RAD);
+    //Matrix matRot   = MatrixRotateXYZ({ rotation.x * DEG2RAD, rotation.y * DEG2RAD, rotation.z * DEG2RAD });
+
+    //surface.transform = MatrixMultiply(MatrixMultiply(matScale, matFlip), matRot);
     Matrix matScale = MatrixScale(taille.x, 1.0f, taille.z);
     Matrix matFlip  = MatrixRotateX(180.0f * DEG2RAD);
-    Matrix matRot   = MatrixRotateXYZ({ rotation.x * DEG2RAD, rotation.y * DEG2RAD, rotation.z * DEG2RAD });
+    Matrix matRot   = QuaternionToMatrix(orientation);
 
     surface.transform = MatrixMultiply(MatrixMultiply(matScale, matFlip), matRot);
     
@@ -586,6 +594,7 @@ std::unique_ptr<SceneNode> AreaLightNode::Cloner(){
     clone->porte = porte;
     clone->taille = taille;
     clone->rotation = rotation;
+    clone->orientation = orientation;
     clone->couleur_lumiere = couleur_lumiere;
     clone->couleur = couleur;
     clone->direction = direction;
@@ -612,7 +621,13 @@ void AreaLightNode::Update(EditorContext& variables){
         variables.variables_globales["areaPower[" + std::to_string(idx) + "]"] = 0.0f;
         return;
     }
-    Matrix matRot = MatrixRotateXYZ({ rotation.x * DEG2RAD, rotation.y * DEG2RAD, rotation.z * DEG2RAD });
+    //ancienne version de base
+    //Matrix matRot = MatrixRotateXYZ({ rotation.x * DEG2RAD, rotation.y * DEG2RAD, rotation.z * DEG2RAD });
+    //this->direction = Vector3Transform({ 0.0f, -1.0f, 0.0f }, matRot);
+    //this->right     = Vector3Transform({ 1.0f,  0.0f, 0.0f }, matRot);
+    //this->up        = Vector3Transform({ 0.0f,  0.0f, 1.0f }, matRot);
+
+    Matrix matRot = QuaternionToMatrix(orientation);
     this->direction = Vector3Transform({ 0.0f, -1.0f, 0.0f }, matRot);
     this->right     = Vector3Transform({ 1.0f,  0.0f, 0.0f }, matRot);
     this->up        = Vector3Transform({ 0.0f,  0.0f, 1.0f }, matRot);

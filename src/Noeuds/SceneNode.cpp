@@ -16,6 +16,31 @@ std::string SceneNode::GetCleanupCode(){
     return "";
 }
 
+void SceneNode::SetRotationEuler(Vector3 anglesDeg) {
+    rotation = anglesDeg;
+    Quaternion qx = QuaternionFromAxisAngle({1.0f, 0.0f, 0.0f}, anglesDeg.x * DEG2RAD);
+    Quaternion qy = QuaternionFromAxisAngle({0.0f, 1.0f, 0.0f}, anglesDeg.y * DEG2RAD);
+    Quaternion qz = QuaternionFromAxisAngle({0.0f, 0.0f, 1.0f}, anglesDeg.z * DEG2RAD);
+    orientation = QuaternionNormalize(QuaternionMultiply(qz, QuaternionMultiply(qy, qx)));
+}
+
+void SceneNode::AppliquerRotationDelta(Vector3 deltaDeg) {
+    if (fabsf(deltaDeg.x) > 0.0001f) {
+        Quaternion qx = QuaternionFromAxisAngle({1.0f, 0.0f, 0.0f}, deltaDeg.x * DEG2RAD);
+        orientation = QuaternionMultiply(qx, orientation);
+    }
+    if (fabsf(deltaDeg.y) > 0.0001f) {
+        Quaternion qy = QuaternionFromAxisAngle({0.0f, 1.0f, 0.0f}, deltaDeg.y * DEG2RAD);
+        orientation = QuaternionMultiply(qy, orientation);
+    }
+    if (fabsf(deltaDeg.z) > 0.0001f) {
+        Quaternion qz = QuaternionFromAxisAngle({0.0f, 0.0f, 1.0f}, deltaDeg.z * DEG2RAD);
+        orientation = QuaternionMultiply(qz, orientation);
+    }
+    orientation = QuaternionNormalize(orientation);
+    // On ne touche pas à `rotation` ici : ImGui garde ses propres valeurs de slider
+}
+
 void SceneNode::AppliquerVariablesGlobales(EditorContext& variables, Shader shader_cible){
     int loc = 0; //pour les locs
     static int cpt = 0;

@@ -622,7 +622,13 @@ void Dessiner_Inspecteur(SceneManager& La_scene, EditorContext& Les_variables, P
             // TODO ajouter les bouton pour ajouter des objetsg ici aussi
             //un if par ligne sinon avec || les autres s'affichent pas quand on modifie la premiere
             if (ImGui::DragFloat3("Position", &noeuds_selectione[0]->position.x, 0.1f)) Les_variables.flag_changements = true;
-            if (ImGui::DragFloat3("Rotation", &noeuds_selectione[0]->rotation.x, 1.0f)) Les_variables.flag_changements = true;
+            
+            Vector3 rotAvant = noeuds_selectione[0]->rotation;
+            if (ImGui::DragFloat3("Rotation", &noeuds_selectione[0]->rotation.x, 1.0f)) {
+                Vector3 delta = Vector3Subtract(noeuds_selectione[0]->rotation, rotAvant);
+                noeuds_selectione[0]->AppliquerRotationDelta(delta);
+                Les_variables.flag_changements = true;
+            }
             if (ImGui::DragFloat3("Taille",   &noeuds_selectione[0]->taille.x,   0.1f)) Les_variables.flag_changements = true;
             ImGui::Separator();
 
@@ -761,10 +767,16 @@ void Dessiner_Inspecteur(SceneManager& La_scene, EditorContext& Les_variables, P
                 //le soleil
                 SoleilNode* objet = static_cast<SoleilNode*>(noeuds_selectione[0]);
 
-                if (ImGui::DragFloat3("Direction", &objet->rotation.x, 0.1f, 0.0f, -1.0f)) {
-                    if (objet->rotation.x == 0 && objet->rotation.y == 0 && objet->rotation.z == 0) {
-                        objet->rotation = {0.0f, -1.0f, 0.0f}; // par défaut vers le bas
-                    }
+                //if (ImGui::DragFloat3("Direction", &objet->rotation.x, 0.1f, 0.0f, -1.0f)) {
+                //    if (objet->rotation.x == 0 && objet->rotation.y == 0 && objet->rotation.z == 0) {
+                //        objet->rotation = {0.0f, -1.0f, 0.0f}; // par défaut vers le bas
+                //    }
+                //    Les_variables.flag_changements = true;
+                //}
+                Vector3 rotAvant = objet->rotation;
+                if (ImGui::DragFloat3("Rotation", &objet->rotation.x, 1.0f)) {
+                    Vector3 delta = Vector3Subtract(objet->rotation, rotAvant);
+                    objet->AppliquerRotationDelta(delta);
                     Les_variables.flag_changements = true;
                 }
                 
@@ -786,13 +798,18 @@ void Dessiner_Inspecteur(SceneManager& La_scene, EditorContext& Les_variables, P
                 //spotlight
                 SpotNode* objet = static_cast<SpotNode*>(noeuds_selectione[0]);
 
-                if (ImGui::DragFloat3("Direction", &objet->rotation.x, 0.1f, 0.0f, -1.0f)) {
-                    if (objet->rotation.x == 0 && objet->rotation.y == 0 && objet->rotation.z == 0) {
-                        objet->rotation = {0.0f, -1.0f, 0.0f}; // par défaut vers le bas
-                    }
+                //if (ImGui::DragFloat3("Direction", &objet->rotation.x, 0.1f, 0.0f, -1.0f)) {
+                //    if (objet->rotation.x == 0 && objet->rotation.y == 0 && objet->rotation.z == 0) {
+                //        objet->rotation = {0.0f, -1.0f, 0.0f}; // par défaut vers le bas
+                //    }
+                //    Les_variables.flag_changements = true;
+                //}
+                Vector3 rotAvant = objet->rotation;
+                if (ImGui::DragFloat3("Rotation", &objet->rotation.x, 1.0f)) {
+                    Vector3 delta = Vector3Subtract(objet->rotation, rotAvant);
+                    objet->AppliquerRotationDelta(delta);
                     Les_variables.flag_changements = true;
                 }
-                
 
                 if (ImGui::ColorEdit3("Couleur", &objet->couleur_lumiere.x)) {
                     Les_variables.flag_changements = true;
@@ -816,10 +833,15 @@ void Dessiner_Inspecteur(SceneManager& La_scene, EditorContext& Les_variables, P
                 //AreaLight
                 AreaLightNode* objet = static_cast<AreaLightNode*>(noeuds_selectione[0]);
 
-                if (ImGui::DragFloat3("Direction", &objet->rotation.x, 0.1f, 0.0f, -1.0f)) {
-                    if (objet->rotation.x == 0 && objet->rotation.y == 0 && objet->rotation.z == 0) {
-                        objet->rotation = {0.0f, -1.0f, 0.0f}; // par défaut vers le bas
-                    }
+                //if (ImGui::DragFloat3("Direction", &objet->rotation.x, 0.1f, 0.0f, -1.0f)) {
+                //    if (objet->rotation.x == 0 && objet->rotation.y == 0 && objet->rotation.z == 0) {
+                //        objet->rotation = {0.0f, -1.0f, 0.0f}; // par défaut vers le bas
+                //    }
+                //    Les_variables.flag_changements = true;
+                //}
+                ImGui::SameLine();
+                if (ImGui::Button("Reset")) {
+                    objet->SetRotationEuler({0.0f, 0.0f, 0.0f});
                     Les_variables.flag_changements = true;
                 }
                 
@@ -1227,6 +1249,17 @@ void Gerer_gizmo(Camera3D& camera, SceneManager& La_scene, EditorContext& Les_va
         noeud->position = { translation[0], translation[1], translation[2] };
         noeud->rotation = { rotation[0], rotation[1], rotation[2] };
         noeud->taille   = { scale[0], scale[1], scale[2] };
+        //extraction directe du Quaternion sans passer par les angles d'Euler
+        float sx = (fabsf(scale[0]) > 0.0001f) ? scale[0] : 1.0f;
+        float sy = (fabsf(scale[1]) > 0.0001f) ? scale[1] : 1.0f;
+        float sz = (fabsf(scale[2]) > 0.0001f) ? scale[2] : 1.0f;
+        Matrix rotMat = {
+            modelFloat.v[0] / sx, modelFloat.v[4] / sy, modelFloat.v[8]  / sz, 0.0f,
+            modelFloat.v[1] / sx, modelFloat.v[5] / sy, modelFloat.v[9]  / sz, 0.0f,
+            modelFloat.v[2] / sx, modelFloat.v[6] / sy, modelFloat.v[10] / sz, 0.0f,
+            0.0f,                 0.0f,                 0.0f,                  1.0f
+        };
+        noeud->orientation = QuaternionNormalize(QuaternionFromMatrix(rotMat));
         Les_variables.flag_changements = true;
     }
 

@@ -31,6 +31,8 @@ class SceneNode {
         bool recoitOmbre = true;//utile que pour les objets physiques
         std::string type; //pour pouvoir savoir à quoi on a affaire pour la sauvgarde
         
+        Quaternion orientation = QuaternionIdentity();
+        
         virtual std::string GetShadowPassCode(EditorContext& Les_variables, std::string drawMeshes){return "";}
         virtual std::string GetShadowBindCode(EditorContext& Les_variables){return "";}
         virtual std::string GetShadowUnbindCode(){return "";}
@@ -40,7 +42,7 @@ class SceneNode {
         }
     virtual Matrix GetMatriceMonde() const {
         Matrix m = MatrixScale(taille.x, taille.y, taille.z);
-        m = MatrixMultiply(m, MatrixRotateXYZ({rotation.x * DEG2RAD, rotation.y * DEG2RAD, rotation.z * DEG2RAD}));
+        m = MatrixMultiply(m, QuaternionToMatrix(orientation));//({rotation.x * DEG2RAD, rotation.y * DEG2RAD, rotation.z * DEG2RAD}));
         m = MatrixMultiply(m, MatrixTranslate(position.x, position.y, position.z));
         return m;
     }
@@ -83,6 +85,8 @@ class SceneNode {
     }
     
     std::string FormaterNomVariableShader(const std::string& nomBrut);
+    void SetRotationEuler(Vector3 anglesDeg);
+    void AppliquerRotationDelta(Vector3 deltaDeg);
 };
 
 //pour representer un cube
