@@ -114,6 +114,9 @@ std::string GenererCodeComplet(const std::vector<std::unique_ptr<SceneNode>>& no
     //std::cout << "shaders initialisé" << std::endl;
     code << "\n";
     int compteur_export = 0;
+    int compteur_spot_export = 0;
+    int compteur_area_export = 0;
+    
     for (auto& node : nodes) {
         if (node->GetType() == "LightNode" || node->GetType() == "Light") {
             static_cast<LightNode*>(node.get())->index = compteur_export++;

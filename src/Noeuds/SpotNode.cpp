@@ -63,11 +63,16 @@ std::string SpotNode::GetDrawCode(){
 }
 
 std::string SpotNode::GetInitCode(EditorContext& variables){
+    //calcul si on a le spot allumé ou pas
+    float puissance_export = 0.0f;
+    if(est_allume){
+        puissance_export = puissance;
+    }
     std::stringstream code;
     code << "Vector3 spotdir_" << nom << "= Vector3{" << std::to_string(direction.x) <<"f,"<< std::to_string(direction.y) <<"f,"<< std::to_string(direction.z)<<"f};\n";
     code << "Vector3 spotpos_" << nom << "= Vector3{" << std::to_string(position.x) <<"f,"<< std::to_string(position.y) <<"f,"<< std::to_string(position.z)<<"f};\n";
     code << "Vector3 spotcouleur_" << nom << "= {" << std::to_string(couleur_lumiere.x) <<"f,"<< std::to_string(couleur_lumiere.y) <<"f,"<< std::to_string(couleur_lumiere.z)<<"f};\n";
-    code << "float spotpuissance_" << nom << " = " << std::to_string(puissance) <<"f;\n";
+    code << "float spotpuissance_" << nom << " = " << std::to_string(puissance_export) <<"f;\n";
     code << "float spotangle_" << nom << " = " << std::to_string(angle) << "f;\n";
     code << "float spotporte_" << nom << " = " << std::to_string(porte) << "f;\n";
     if(Ombre){
@@ -77,21 +82,20 @@ std::string SpotNode::GetInitCode(EditorContext& variables){
         code << "ombre_cam_" << nom <<".projection = CAMERA_PERSPECTIVE;\n";
         code << "ombre_cam_" << nom <<".position = Vector3{" << std::to_string(position.x) <<"f,"<< std::to_string(position.y) <<"f,"<< std::to_string(position.z)<<"f};\n";
         code << "ombre_cam_" << nom <<".fovy = " << std::to_string(angle) << "f;\n";
-        code << "ombre_cam_" << nom <<".target = Vector3Add(spotpos_" << nom << " + spotdir_" << nom << ";\n";
+        code << "ombre_cam_" << nom <<".target = Vector3Add(spotpos_" << nom << ", spotdir_" << nom << ");\n";
         code << "ombre_cam_" << nom <<".up =  Vector3{0.0f, 1.0f, 0.0f};\n";
         code << "Matrix lightViewProj_" << nom <<" = {0};\n";
     }
         //les locs pour chaque shader de la banque
-        //std::string idx = std::to_string(this->index); pas besoin on en a qu'un seul soleil
         for (const auto& [nom_shader, _] : variables.gestionnaire_shaders->dictionnaire_shaders) {
             std::string s_var = FormaterNomVariableShader(nom_shader);
-
-            code << "    int loc_spotdir_" << nom << "_" << s_var << " = GetShaderLocation(" << s_var << ", \"spotDirection\");\n";
-            code << "    int loc_spotcol_" << nom << "_" << s_var << " = GetShaderLocation(" << s_var << ", \"spotColor\");\n";
-            code << "    int loc_spotpow_" << nom << "_" << s_var << " = GetShaderLocation(" << s_var << ", \"spotPower\");\n";
-            code << "    int loc_spotpos_" << nom << "_" << s_var << " = GetShaderLocation(" << s_var << ", \"spotPos\");\n";
-            code << "    int loc_spotangle_" << nom << "_" << s_var << " = GetShaderLocation(" << s_var << ", \"spotAngle\");\n";
-            code << "    int loc_spotporte_" << nom << "_" << s_var << " = GetShaderLocation(" << s_var << ", \"spotPorte\");\n";
+            int idx = index_spot;
+            code << "    int loc_spotdir_" << nom << "_" << s_var << " = GetShaderLocation(" << s_var << ", \"spotDirection[" << idx << "]\");\n";
+            code << "    int loc_spotcol_" << nom << "_" << s_var << " = GetShaderLocation(" << s_var << ", \"spotColor[" << idx << "]\");\n";
+            code << "    int loc_spotpow_" << nom << "_" << s_var << " = GetShaderLocation(" << s_var << ", \"spotPower[" << idx << "]\");\n";
+            code << "    int loc_spotpos_" << nom << "_" << s_var << " = GetShaderLocation(" << s_var << ", \"spotPos[" << idx << "]\");\n";
+            code << "    int loc_spotangle_" << nom << "_" << s_var << " = GetShaderLocation(" << s_var << ", \"spotAngle[" << idx << "]\");\n";
+            code << "    int loc_spotporte_" << nom << "_" << s_var << " = GetShaderLocation(" << s_var << ", \"spotPorte[" << idx << "]\");\n";
 
             if(Ombre){
                 code << "    int loc_vp_" << nom << "_" << s_var << " = GetShaderLocation(" << s_var << ", \"" << nom_uniform_vp << "\");\n";
@@ -122,6 +126,13 @@ std::string SpotNode::GetUpdateCode(EditorContext& variables){
     code << "    spotangle_" << nom << " = " << std::to_string(angle) <<"f;\n";
     code << "    spotporte_" << nom << " = " << std::to_string(porte) <<"f;\n";
     
+    //calcul si on a le spot allumé ou pas
+    float puissance_export = 0.0f;
+    if(est_allume){
+        puissance_export = puissance;
+    }
+    code << "    spotpuissance_" << nom << " = " << std::to_string(puissance_export) << "f;\n";
+
 
     //check les shaders enregistrés pour générer l'envoi vers chacun
     for (const auto& [nom_shader, shader_raylib] : variables.gestionnaire_shaders->dictionnaire_shaders) {
@@ -136,7 +147,7 @@ std::string SpotNode::GetUpdateCode(EditorContext& variables){
     if(Ombre){
         code << "Vector3 dir_norm_"<< nom << " = Vector3Normalize(spotdir_" << nom << ");\n";
         code << "ombre_cam_" << nom << ".position = Vector3{" << std::to_string(position.x) <<"f,"<< std::to_string(position.y) <<"f,"<< std::to_string(position.z)<<"f};\n";
-        code << "ombre_cam_" << nom << ".target = Vector3Zero();\n";
+        code << "ombre_cam_" << nom << ".target = Vector3Add(ombre_cam_" << nom << ".position, dir_norm_" << nom << ");\n";
         code << "ombre_cam_" << nom << ".fovy = " << std::to_string(angle) << "f;\n";
         code << "if (fabs(dir_norm_"<< nom <<".x) < 0.001f && fabs(dir_norm_"<< nom <<".z) < 0.001f) {ombre_cam_" << nom << ".up = Vector3{ 0.0f, 0.0f, -1.0f };}\n";
         code << "else{ombre_cam_" << nom << ".up = Vector3{ 0.0f, 1.0f, 0.0f };}\n";

@@ -24,12 +24,98 @@ AreaLightNode::~AreaLightNode() {
     }
 }
 
-std::string AreaLightNode::GetDrawCode(){
-    return "";
+std::string AreaLightNode::GetDrawCode() {
+    std::stringstream code;
+    Vector3 axe;
+    float angleRad;
+    QuaternionToAxisAngle(orientation, &axe, &angleRad);
+
+    
+    unsigned char r = 0;
+    unsigned char g = 0;
+    unsigned char b = 0;
+    if(est_allume){//une seule condition aulieu de 3
+        (unsigned char)(couleur_lumiere.x * 255.0f);
+        (unsigned char)(couleur_lumiere.y * 255.0f);
+        (unsigned char)(couleur_lumiere.z * 255.0f);
+    }
+
+    code << "    {\n";
+    code << "        Matrix matScale_" << nom << " = MatrixScale(" << std::to_string(taille.x) << "f, 1.0f, " << std::to_string(taille.z) << "f);\n";
+    code << "        Matrix matFlip_"  << nom << " = MatrixRotateX(180.0f * DEG2RAD);\n";
+    code << "        Matrix matRot_"   << nom << " = MatrixRotate(Vector3{" << std::to_string(axe.x) << "f, " << std::to_string(axe.y) << "f, " << std::to_string(axe.z) << "f}, " << std::to_string(angleRad) << "f);\n";
+    code << "        surface_" << nom << ".transform = MatrixMultiply(MatrixMultiply(matScale_" << nom << ", matFlip_" << nom << "), matRot_" << nom << ");\n";
+    code << "        DrawModel(surface_" << nom << ", areapos_" << nom << ", 1.0f, Color{" << (int)r << ", " << (int)g << ", " << (int)b << ", 255});\n";
+    code << "    }\n";
+    return code.str();
 }
 
-std::string AreaLightNode::GetInitCode(EditorContext& variables){return "";}
-std::string AreaLightNode::GetUpdateCode(EditorContext& variables){return "";}
+std::string AreaLightNode::GetInitCode(EditorContext& variables){
+    //calcul si on a le spot allumé ou pas
+    float puissance_export = 0.0f;
+    if(est_allume){
+        puissance_export = puissance;
+    }
+
+    std::stringstream code;
+    code << "Vector3 areadir_"     << nom << " = Vector3{" << std::to_string(direction.x) << "f," << std::to_string(direction.y) <<"f,"<< std::to_string(direction.z) << "f};\n";
+    code << "Vector3 areapos_"     << nom << " = Vector3{" << std::to_string(position.x)  << "f," << std::to_string(position.y)  <<"f,"<< std::to_string(position.z)  << "f};\n";
+    code << "Vector3 arearight_"   << nom << " = Vector3{" << std::to_string(right.x)     << "f," << std::to_string(right.y)     <<"f,"<< std::to_string(right.z)     << "f};\n";
+    code << "Vector3 areaup_"      << nom << " = Vector3{" << std::to_string(up.x)        << "f," << std::to_string(up.y)        <<"f,"<< std::to_string(up.z)        << "f};\n";
+    code << "Vector3 areataille_"  << nom << " = Vector3{" << std::to_string(taille.x)    << "f," << std::to_string(taille.y)    <<"f};\n";
+    code << "Vector3 areacoul_" << nom << " = Vector3{" << std::to_string(couleur_lumiere.x) << "f," << std::to_string(couleur_lumiere.y) <<"f,"<< std::to_string(couleur_lumiere.z)<<"f};\n";
+    code << "float areapuissance_" << nom << " = "         << std::to_string(puissance_export)  << "f;\n";
+    code << "float areaporte_"     << nom << " = "         << std::to_string(porte)             << "f;\n";
+    
+    code << "Model surface_" << nom << "= LoadModelFromMesh(GenMeshPlane(1.0f, 1.0f, 1, 1));\n";
+    
+    //les locs pour chaque shader de la banque
+    for (const auto& [nom_shader, _] : variables.gestionnaire_shaders->dictionnaire_shaders) {
+        std::string s_var = FormaterNomVariableShader(nom_shader);
+        int idx = index_area;
+        code << "    int loc_areadir_"       << nom << "_" << s_var << " = GetShaderLocation(" << s_var << ", \"areaDirection[" << idx << "]\");\n";
+        code << "    int loc_areapos_"       << nom << "_" << s_var << " = GetShaderLocation(" << s_var << ", \"areaPos["       << idx << "]\");\n";
+        code << "    int loc_arearight_"     << nom << "_" << s_var << " = GetShaderLocation(" << s_var << ", \"areaRight["     << idx << "]\");\n";
+        code << "    int loc_areaup_"        << nom << "_" << s_var << " = GetShaderLocation(" << s_var << ", \"areaUp["        << idx << "]\");\n";
+        code << "    int loc_areataille_"    << nom << "_" << s_var << " = GetShaderLocation(" << s_var << ", \"areaTaille["    << idx << "]\");\n";
+        code << "    int loc_areacoul_"      << nom << "_" << s_var << " = GetShaderLocation(" << s_var << ", \"areaColor["     << idx << "]\");\n";
+        code << "    int loc_areapuissance_" << nom << "_" << s_var << " = GetShaderLocation(" << s_var << ", \"areaPower["     << idx << "]\");\n";
+        code << "    int loc_areaporte_"     << nom << "_" << s_var << " = GetShaderLocation(" << s_var << ", \"areaPorte["     << idx << "]\");\n";
+    }
+    return code.str();
+}
+
+std::string AreaLightNode::GetUpdateCode(EditorContext& variables){
+    //calcul si on a la lumière allumé ou pas
+    float puissance_export = 0.0f;
+    if(est_allume){
+        puissance_export = puissance;
+    }
+    std::stringstream code;
+    //maj direction position et couleur
+    code << "    areadir_"   << nom << " = { " << std::to_string(direction.x) << "f, " << std::to_string(direction.y) << "f, " << std::to_string(direction.z) << "f };\n";
+    code << "    areapos_"   << nom << " = { " << std::to_string(position.x)  << "f, " << std::to_string(position.y)  << "f, " << std::to_string(position.z)  << "f };\n";
+    code << "    arearight_" << nom << " = { " << std::to_string(right.x)     << "f, " << std::to_string(right.y)     << "f, " << std::to_string(right.z)     << "f };\n";
+    code << "    areaup_"    << nom << " = { " << std::to_string(up.x)        << "f, " << std::to_string(up.y)        << "f, " << std::to_string(up.z)        << "f };\n";
+    code << "    areataille_"  << nom << " = { " << std::to_string(taille.x)    << "f, " << std::to_string(taille.z)    << "f };\n";
+    code << "    areacoul_"  << nom << " = { " << std::to_string(couleur_lumiere.x) << "f, " << std::to_string(couleur_lumiere.y) << "f, " << std::to_string(couleur_lumiere.z) << "f };\n";
+    code << "    areapower_" << nom << " = " << std::to_string(puissance_export) << "f;\n";
+    code << "    areaporte_" << nom << " = " << std::to_string(porte) << "f;\n";
+
+    //check les shaders enregistrés pour générer l'envoi vers chacun
+    for (const auto& [nom_shader, shader_raylib] : variables.gestionnaire_shaders->dictionnaire_shaders) {
+        std::string s_var = FormaterNomVariableShader(nom_shader);
+        code << "    SetShaderValue(" << s_var << ", loc_areadir_"    << nom << "_" << s_var << ", &areadir_"    << nom << ", SHADER_UNIFORM_VEC3);\n";
+        code << "    SetShaderValue(" << s_var << ", loc_areapos_"    << nom << "_" << s_var << ", &areapos_"    << nom << ", SHADER_UNIFORM_VEC3);\n";
+        code << "    SetShaderValue(" << s_var << ", loc_arearight_"  << nom << "_" << s_var << ", &arearight_"  << nom << ", SHADER_UNIFORM_VEC3);\n";
+        code << "    SetShaderValue(" << s_var << ", loc_areaup_"     << nom << "_" << s_var << ", &areaup_"     << nom << ", SHADER_UNIFORM_VEC3);\n";
+        code << "    SetShaderValue(" << s_var << ", loc_areataille_" << nom << "_" << s_var << ", &areataille_" << nom << ", SHADER_UNIFORM_VEC2);\n";
+        code << "    SetShaderValue(" << s_var << ", loc_areacoul_"   << nom << "_" << s_var << ", &areacoul_"   << nom << ", SHADER_UNIFORM_VEC3);\n";
+        code << "    SetShaderValue(" << s_var << ", loc_areapower_"  << nom << "_" << s_var << ", &areapower_"  << nom << ", SHADER_UNIFORM_FLOAT);\n";
+        code << "    SetShaderValue(" << s_var << ", loc_areaporte_"  << nom << "_" << s_var << ", &areaporte_"  << nom << ", SHADER_UNIFORM_FLOAT);\n";
+    }
+    return code.str();
+}
 
 void AreaLightNode::Draw(EditorContext& variables){
     //Matrix matScale = MatrixScale(taille.x, 1.0f, taille.z);
