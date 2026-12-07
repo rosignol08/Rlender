@@ -18,11 +18,6 @@ SpotNode::SpotNode(){
     changement_shadowmap();
 }
 
-//SpotNode::~SpotNode(){
-//    UnloadShadowmapRenderTexture(texture_ombre);
-//}
-
-
 void SpotNode::Update(EditorContext& variables){
     if (!est_allume) {
         //eteint puissance = 0
@@ -58,8 +53,38 @@ void SpotNode::Update(EditorContext& variables){
     }
 }
 
-std::string SpotNode::GetDrawCode(){
-    return "";
+void SpotNode::Draw(EditorContext& variables){
+    //Matrix matRot = MatrixRotateXYZ(Vector3{ rotation.x * DEG2RAD, rotation.y * DEG2RAD, rotation.z * DEG2RAD });
+    Matrix matRot   = QuaternionToMatrix(orientation);
+    
+    direction = Vector3Transform(Vector3{0.0f, -1.0f, 0.0f}, matRot);
+    Vector3 dir = Vector3Normalize(direction);
+
+    float longueur = fminf(porte, 5.0f);
+    float rayon = longueur * tanf(angle * 0.5f * DEG2RAD);
+
+    //base cone
+    Vector3 centre = Vector3Add(position, Vector3Scale(dir, longueur));
+
+    //vecteurs perpendiculaires dir
+    Vector3 ref = (fabsf(dir.y) > 0.99f) ? Vector3{1, 0, 0} : Vector3{0, 1, 0};
+    Vector3 u = Vector3Normalize(Vector3CrossProduct(dir, ref));
+    Vector3 v = Vector3CrossProduct(dir, u);
+
+    const int segments = 24;
+    Vector3 precedent = Vector3Add(centre, Vector3Scale(u, rayon));
+    for (int i = 1; i <= segments; i++) {
+        float a = (2.0f * PI * i) / segments;
+        Vector3 p = Vector3Add(centre,
+            Vector3Add(Vector3Scale(u, cosf(a) * rayon), Vector3Scale(v, sinf(a) * rayon)));
+        DrawLine3D(precedent, p, YELLOW); // cercle base
+        if (i % 6 == 0) DrawLine3D(position, p, YELLOW); //sommet
+        precedent = p;
+    }
+
+    //axe central
+    DrawLine3D(position, centre, isSelected ? RED : ColorAlpha(YELLOW, 0.5f));//vilain mais osef c'est du draw
+    DrawSphereWires(position, 0.15f, 8, 8, YELLOW);
 }
 
 std::string SpotNode::GetInitCode(EditorContext& variables){
@@ -156,6 +181,10 @@ std::string SpotNode::GetUpdateCode(EditorContext& variables){
     return code.str();
 }
 
+std::string SpotNode::GetDrawCode(){
+    return "";
+}
+
 std::string SpotNode::GetCleanupCode(){
     if(Ombre){
         std::stringstream code; 
@@ -163,56 +192,6 @@ std::string SpotNode::GetCleanupCode(){
         return code.str();
     }
     return "";
-}
-
-BoundingBox SpotNode::GetBoiteCollision(){
-    Vector3 min, max;
-    BoundingBox ma_bounding_box;
-    float rayon_selection = 0.5f;
-    min.x = position.x - rayon_selection;
-    min.y = position.y - rayon_selection;
-    min.z = position.z - rayon_selection;
-    max.x = position.x + rayon_selection;
-    max.y = position.y + rayon_selection;
-    max.z = position.z + rayon_selection;
-
-    ma_bounding_box.min = min;
-    ma_bounding_box.max = max;
-    return ma_bounding_box;
-}
-
-void SpotNode::Draw(EditorContext& variables){
-    //Matrix matRot = MatrixRotateXYZ(Vector3{ rotation.x * DEG2RAD, rotation.y * DEG2RAD, rotation.z * DEG2RAD });
-    Matrix matRot   = QuaternionToMatrix(orientation);
-    
-    direction = Vector3Transform(Vector3{0.0f, -1.0f, 0.0f}, matRot);
-    Vector3 dir = Vector3Normalize(direction);
-
-    float longueur = fminf(porte, 5.0f);
-    float rayon = longueur * tanf(angle * 0.5f * DEG2RAD);
-
-    //base cone
-    Vector3 centre = Vector3Add(position, Vector3Scale(dir, longueur));
-
-    //vecteurs perpendiculaires dir
-    Vector3 ref = (fabsf(dir.y) > 0.99f) ? Vector3{1, 0, 0} : Vector3{0, 1, 0};
-    Vector3 u = Vector3Normalize(Vector3CrossProduct(dir, ref));
-    Vector3 v = Vector3CrossProduct(dir, u);
-
-    const int segments = 24;
-    Vector3 precedent = Vector3Add(centre, Vector3Scale(u, rayon));
-    for (int i = 1; i <= segments; i++) {
-        float a = (2.0f * PI * i) / segments;
-        Vector3 p = Vector3Add(centre,
-            Vector3Add(Vector3Scale(u, cosf(a) * rayon), Vector3Scale(v, sinf(a) * rayon)));
-        DrawLine3D(precedent, p, YELLOW); // cercle base
-        if (i % 6 == 0) DrawLine3D(position, p, YELLOW); //sommet
-        precedent = p;
-    }
-
-    //axe central
-    DrawLine3D(position, centre, isSelected ? RED : ColorAlpha(YELLOW, 0.5f));//vilain mais osef c'est du draw
-    DrawSphereWires(position, 0.15f, 8, 8, YELLOW);
 }
 
 std::unique_ptr<SceneNode> SpotNode::Cloner(){
@@ -235,4 +214,20 @@ std::unique_ptr<SceneNode> SpotNode::Cloner(){
     compteur_Spot_clones++;
     clone->changement_shadowmap();//securite pour shadowmap
     return clone;
+}
+
+BoundingBox SpotNode::GetBoiteCollision(){
+    Vector3 min, max;
+    BoundingBox ma_bounding_box;
+    float rayon_selection = 0.5f;
+    min.x = position.x - rayon_selection;
+    min.y = position.y - rayon_selection;
+    min.z = position.z - rayon_selection;
+    max.x = position.x + rayon_selection;
+    max.y = position.y + rayon_selection;
+    max.z = position.z + rayon_selection;
+
+    ma_bounding_box.min = min;
+    ma_bounding_box.max = max;
+    return ma_bounding_box;
 }
