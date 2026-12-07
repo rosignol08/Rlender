@@ -65,68 +65,6 @@ void SoleilNode::Draw(EditorContext& variables){
     }
 }
 
-std::unique_ptr<SceneNode> SoleilNode::Cloner(){
-    auto clone = std::make_unique<SoleilNode>(); //faut en cree un autre pour eviter les crash de mémoire
-    clone->position = position;
-    clone->taille = taille;
-    clone->couleur_lumiere = couleur_lumiere;
-    clone->couleur = couleur;
-    clone->direction = direction;
-    clone->puissance = puissance;
-    clone->est_allume = est_allume;
-    clone->isSelected = true;
-    clone->Ombre = Ombre;
-    clone->res_shadowmap = res_shadowmap;
-    static unsigned int compteur_Soleil_clones = 0; //logiquement on a un compteur pour les clones
-    clone->nom = this->nom + "_" + std::to_string(compteur_Soleil_clones); // nouveau nom
-    compteur_Soleil_clones++;
-    clone->changement_shadowmap();
-    return clone;
-}
-
-std::string SoleilNode::GetUpdateCode(EditorContext& variables){
-    std::stringstream code;
-    //maj direction et couleur
-    code << "    dir_" << nom << " = { " 
-         << std::to_string(direction.x) << "f, " 
-         << std::to_string(direction.y) << "f, " 
-         << std::to_string(direction.z) << "f };\n";
-    
-    code << "    couleur_" << nom << " = { " 
-         << std::to_string(couleur_lumiere.x) << "f, " 
-         << std::to_string(couleur_lumiere.y) << "f, " 
-         << std::to_string(couleur_lumiere.z) << "f };\n";
-
-    //calcul si on a le soleil allumé ou pas
-    float puissance_export = 0.0f;
-    if(est_allume){
-        puissance_export = puissance;
-    }
-    
-    code << "    puissance_" << nom << " = " << std::to_string(puissance_export) << "f;\n";
-    //check les shaders enregistrés pour générer l'envoi vers chacun
-    for (const auto& [nom_shader, shader_raylib] : variables.gestionnaire_shaders->dictionnaire_shaders) {
-        std::string s_var = FormaterNomVariableShader(nom_shader);
-        code << "    SetShaderValue(" << s_var << ", loc_dir_" << this->nom << "_" << s_var << ", &dir_" << this->nom << ", SHADER_UNIFORM_VEC3);\n";
-        code << "    SetShaderValue(" << s_var << ", loc_col_" << this->nom << "_" << s_var << ", &couleur_" << this->nom << ", SHADER_UNIFORM_VEC3);\n";
-        code << "    SetShaderValue(" << s_var << ", loc_pow_" << this->nom << "_" << s_var << ", &puissance_" << this->nom << ", SHADER_UNIFORM_FLOAT);\n";
-    }
-    if(Ombre){
-        code << "Vector3 dir_norm_"<< nom << " = Vector3Normalize(dir_" << nom << ");\n";
-        code << "ombre_cam_" << nom << ".position = Vector3Scale(dir_norm_"<< nom <<", -20.0f);\n";
-        code << "ombre_cam_" << nom << ".target = Vector3Zero();\n";
-        code << "ombre_cam_" << nom << ".fovy = 40.0f;\n";
-        code << "if (fabs(dir_norm_"<< nom <<".x) < 0.001f && fabs(dir_norm_"<< nom <<".z) < 0.001f) {ombre_cam_" << nom << ".up = Vector3{ 0.0f, 0.0f, -1.0f };}\n";
-        code << "else{ombre_cam_" << nom << ".up = Vector3{ 0.0f, 1.0f, 0.0f };}\n";
-    }
-
-    return code.str();
-}
-
-std::string SoleilNode::GetDrawCode(){
-    return "";
-}
-
 std::string SoleilNode::GetInitCode(EditorContext& variables){
     std::stringstream code;
     //on donne nos loc ? je sais pas si c'est pas dans le shader qu'on fait ça plutot
@@ -163,6 +101,50 @@ std::string SoleilNode::GetInitCode(EditorContext& variables){
         return code.str();
 }
 
+
+std::string SoleilNode::GetUpdateCode(EditorContext& variables){
+    std::stringstream code;
+    //maj direction et couleur
+    code << "    dir_" << nom << " = { " 
+         << std::to_string(direction.x) << "f, " 
+         << std::to_string(direction.y) << "f, " 
+         << std::to_string(direction.z) << "f };\n";
+    
+    code << "    couleur_" << nom << " = { " 
+         << std::to_string(couleur_lumiere.x) << "f, " 
+         << std::to_string(couleur_lumiere.y) << "f, " 
+         << std::to_string(couleur_lumiere.z) << "f };\n";
+
+    //calcul si on a le soleil allumé ou pas
+    float puissance_export = 0.0f;
+    if(est_allume){
+        puissance_export = puissance;
+    }
+
+    code << "    puissance_" << nom << " = " << std::to_string(puissance_export) << "f;\n";
+    //check les shaders enregistrés pour générer l'envoi vers chacun
+    for (const auto& [nom_shader, shader_raylib] : variables.gestionnaire_shaders->dictionnaire_shaders) {
+        std::string s_var = FormaterNomVariableShader(nom_shader);
+        code << "    SetShaderValue(" << s_var << ", loc_dir_" << this->nom << "_" << s_var << ", &dir_" << this->nom << ", SHADER_UNIFORM_VEC3);\n";
+        code << "    SetShaderValue(" << s_var << ", loc_col_" << this->nom << "_" << s_var << ", &couleur_" << this->nom << ", SHADER_UNIFORM_VEC3);\n";
+        code << "    SetShaderValue(" << s_var << ", loc_pow_" << this->nom << "_" << s_var << ", &puissance_" << this->nom << ", SHADER_UNIFORM_FLOAT);\n";
+    }
+    if(Ombre){
+        code << "Vector3 dir_norm_"<< nom << " = Vector3Normalize(dir_" << nom << ");\n";
+        code << "ombre_cam_" << nom << ".position = Vector3Scale(dir_norm_"<< nom <<", -20.0f);\n";
+        code << "ombre_cam_" << nom << ".target = Vector3Zero();\n";
+        code << "ombre_cam_" << nom << ".fovy = 40.0f;\n";
+        code << "if (fabs(dir_norm_"<< nom <<".x) < 0.001f && fabs(dir_norm_"<< nom <<".z) < 0.001f) {ombre_cam_" << nom << ".up = Vector3{ 0.0f, 0.0f, -1.0f };}\n";
+        code << "else{ombre_cam_" << nom << ".up = Vector3{ 0.0f, 1.0f, 0.0f };}\n";
+    }
+
+    return code.str();
+}
+
+std::string SoleilNode::GetDrawCode(){
+    return "";
+}
+
 std::string SoleilNode::GetCleanupCode(){
     if(Ombre){
         std::stringstream code; 
@@ -171,6 +153,26 @@ std::string SoleilNode::GetCleanupCode(){
     }
     return "";
 }
+
+std::unique_ptr<SceneNode> SoleilNode::Cloner(){
+    auto clone = std::make_unique<SoleilNode>(); //faut en cree un autre pour eviter les crash de mémoire
+    clone->position = position;
+    clone->taille = taille;
+    clone->couleur_lumiere = couleur_lumiere;
+    clone->couleur = couleur;
+    clone->direction = direction;
+    clone->puissance = puissance;
+    clone->est_allume = est_allume;
+    clone->isSelected = true;
+    clone->Ombre = Ombre;
+    clone->res_shadowmap = res_shadowmap;
+    static unsigned int compteur_Soleil_clones = 0; //logiquement on a un compteur pour les clones
+    clone->nom = this->nom + "_" + std::to_string(compteur_Soleil_clones); // nouveau nom
+    compteur_Soleil_clones++;
+    clone->changement_shadowmap();
+    return clone;
+}
+
 
 BoundingBox SoleilNode::GetBoiteCollision(){
     Vector3 min, max;

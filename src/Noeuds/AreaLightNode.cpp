@@ -24,30 +24,60 @@ AreaLightNode::~AreaLightNode() {
     }
 }
 
-std::string AreaLightNode::GetDrawCode() {
-    std::stringstream code;
-    Vector3 axe;
-    float angleRad;
-    QuaternionToAxisAngle(orientation, &axe, &angleRad);
+void AreaLightNode::changement_shadowmap(){}
 
-    
-    unsigned char r = 0;
-    unsigned char g = 0;
-    unsigned char b = 0;
-    if(est_allume){//une seule condition aulieu de 3
-        (unsigned char)(couleur_lumiere.x * 255.0f);
-        (unsigned char)(couleur_lumiere.y * 255.0f);
-        (unsigned char)(couleur_lumiere.z * 255.0f);
+void AreaLightNode::Update(EditorContext& variables){
+    if (variables.compteur_area_light >= 4) return;
+    int idx = variables.compteur_area_light;
+    this->index_area = idx;//maj id de l'area
+    variables.compteur_area_light++;
+
+    if (!est_allume) {
+        //eteint puissance = 0
+        variables.variables_globales["areaPower[" + std::to_string(idx) + "]"] = 0.0f;
+        return;
     }
+    //ancienne version de base
+    //Matrix matRot = MatrixRotateXYZ({ rotation.x * DEG2RAD, rotation.y * DEG2RAD, rotation.z * DEG2RAD });
+    //this->direction = Vector3Transform({ 0.0f, -1.0f, 0.0f }, matRot);
+    //this->right     = Vector3Transform({ 1.0f,  0.0f, 0.0f }, matRot);
+    //this->up        = Vector3Transform({ 0.0f,  0.0f, 1.0f }, matRot);
 
-    code << "    {\n";
-    code << "        Matrix matScale_" << nom << " = MatrixScale(" << std::to_string(taille.x) << "f, 1.0f, " << std::to_string(taille.z) << "f);\n";
-    code << "        Matrix matFlip_"  << nom << " = MatrixRotateX(180.0f * DEG2RAD);\n";
-    code << "        Matrix matRot_"   << nom << " = MatrixRotate(Vector3{" << std::to_string(axe.x) << "f, " << std::to_string(axe.y) << "f, " << std::to_string(axe.z) << "f}, " << std::to_string(angleRad) << "f);\n";
-    code << "        surface_" << nom << ".transform = MatrixMultiply(MatrixMultiply(matScale_" << nom << ", matFlip_" << nom << "), matRot_" << nom << ");\n";
-    code << "        DrawModel(surface_" << nom << ", areapos_" << nom << ", 1.0f, Color{" << (int)r << ", " << (int)g << ", " << (int)b << ", 255});\n";
-    code << "    }\n";
-    return code.str();
+    Matrix matRot = QuaternionToMatrix(orientation);
+    this->direction = Vector3Transform({ 0.0f, -1.0f, 0.0f }, matRot);
+    this->right     = Vector3Transform({ 1.0f,  0.0f, 0.0f }, matRot);
+    this->up        = Vector3Transform({ 0.0f,  0.0f, 1.0f }, matRot);
+
+    std::string iStr = std::to_string(idx);
+    //variables uniques
+    variables.variables_globales["areaDirection[" + iStr + "]"] = this->direction;
+    variables.variables_globales["areaRight[" + iStr + "]"] = this->right;
+    variables.variables_globales["areaUp[" + iStr + "]"] = this->up;
+    variables.variables_globales["areaTaille[" + iStr + "]"] = Vector2{ this->taille.x, this->taille.z };
+    variables.variables_globales["areaColor[" + iStr + "]"] = this->couleur_lumiere;
+    variables.variables_globales["areaPower[" + iStr + "]"] = this->puissance;
+    variables.variables_globales["areaPos[" + iStr + "]"] = this->position;
+    variables.variables_globales["areaPorte[" + iStr + "]"] = this->porte;
+}
+
+void AreaLightNode::Draw(EditorContext& variables){
+    //Matrix matScale = MatrixScale(taille.x, 1.0f, taille.z);
+    //Matrix matFlip  = MatrixRotateX(180.0f * DEG2RAD);
+    //Matrix matRot   = MatrixRotateXYZ({ rotation.x * DEG2RAD, rotation.y * DEG2RAD, rotation.z * DEG2RAD });
+
+    //surface.transform = MatrixMultiply(MatrixMultiply(matScale, matFlip), matRot);
+    Matrix matScale = MatrixScale(taille.x, 1.0f, taille.z);
+    Matrix matFlip  = MatrixRotateX(180.0f * DEG2RAD);
+    Matrix matRot   = QuaternionToMatrix(orientation);
+
+    surface.transform = MatrixMultiply(MatrixMultiply(matScale, matFlip), matRot);
+    
+    Color couleurEmissive = est_allume
+        ? Color{ (unsigned char)(couleur_lumiere.x * 255.0f),
+                 (unsigned char)(couleur_lumiere.y * 255.0f),
+                 (unsigned char)(couleur_lumiere.z * 255.0f), 255 }
+        : BLACK;
+    DrawModel(surface, position, 1.0f, couleurEmissive);
 }
 
 std::string AreaLightNode::GetInitCode(EditorContext& variables){
@@ -117,48 +147,35 @@ std::string AreaLightNode::GetUpdateCode(EditorContext& variables){
     return code.str();
 }
 
+std::string AreaLightNode::GetDrawCode() {
+    std::stringstream code;
+    Vector3 axe;
+    float angleRad;
+    QuaternionToAxisAngle(orientation, &axe, &angleRad);
+
+    
+    unsigned char r = 0;
+    unsigned char g = 0;
+    unsigned char b = 0;
+    if(est_allume){//une seule condition aulieu de 3
+        (unsigned char)(couleur_lumiere.x * 255.0f);
+        (unsigned char)(couleur_lumiere.y * 255.0f);
+        (unsigned char)(couleur_lumiere.z * 255.0f);
+    }
+
+    code << "    {\n";
+    code << "        Matrix matScale_" << nom << " = MatrixScale(" << std::to_string(taille.x) << "f, 1.0f, " << std::to_string(taille.z) << "f);\n";
+    code << "        Matrix matFlip_"  << nom << " = MatrixRotateX(180.0f * DEG2RAD);\n";
+    code << "        Matrix matRot_"   << nom << " = MatrixRotate(Vector3{" << std::to_string(axe.x) << "f, " << std::to_string(axe.y) << "f, " << std::to_string(axe.z) << "f}, " << std::to_string(angleRad) << "f);\n";
+    code << "        surface_" << nom << ".transform = MatrixMultiply(MatrixMultiply(matScale_" << nom << ", matFlip_" << nom << "), matRot_" << nom << ");\n";
+    code << "        DrawModel(surface_" << nom << ", areapos_" << nom << ", 1.0f, Color{" << (int)r << ", " << (int)g << ", " << (int)b << ", 255});\n";
+    code << "    }\n";
+    return code.str();
+}
+
 std::string AreaLightNode::GetCleanupCode() {
     return "    UnloadModel(surface_" + nom + ");\n";
 }
-
-void AreaLightNode::Draw(EditorContext& variables){
-    //Matrix matScale = MatrixScale(taille.x, 1.0f, taille.z);
-    //Matrix matFlip  = MatrixRotateX(180.0f * DEG2RAD);
-    //Matrix matRot   = MatrixRotateXYZ({ rotation.x * DEG2RAD, rotation.y * DEG2RAD, rotation.z * DEG2RAD });
-
-    //surface.transform = MatrixMultiply(MatrixMultiply(matScale, matFlip), matRot);
-    Matrix matScale = MatrixScale(taille.x, 1.0f, taille.z);
-    Matrix matFlip  = MatrixRotateX(180.0f * DEG2RAD);
-    Matrix matRot   = QuaternionToMatrix(orientation);
-
-    surface.transform = MatrixMultiply(MatrixMultiply(matScale, matFlip), matRot);
-    
-    Color couleurEmissive = est_allume
-        ? Color{ (unsigned char)(couleur_lumiere.x * 255.0f),
-                 (unsigned char)(couleur_lumiere.y * 255.0f),
-                 (unsigned char)(couleur_lumiere.z * 255.0f), 255 }
-        : BLACK;
-    DrawModel(surface, position, 1.0f, couleurEmissive);
-}
-
-BoundingBox AreaLightNode::GetBoiteCollision(){
-    Vector3 min, max;
-    BoundingBox ma_bounding_box;
-    float rayon_selection = 0.5f;
-    min.x = position.x - rayon_selection;
-    min.y = position.y - rayon_selection;
-    min.z = position.z - rayon_selection;
-    max.x = position.x + rayon_selection;
-    max.y = position.y + rayon_selection;
-    max.z = position.z + rayon_selection;
-
-    ma_bounding_box.min = min;
-    ma_bounding_box.max = max;
-    return ma_bounding_box;
-}
-
-void AreaLightNode::changement_shadowmap(){}
-
 
 std::unique_ptr<SceneNode> AreaLightNode::Cloner(){
     auto clone = std::make_unique<AreaLightNode>(); //faut en cree un autre pour eviter les crash de mémoire
@@ -181,38 +198,18 @@ std::unique_ptr<SceneNode> AreaLightNode::Cloner(){
     return clone;
 }
 
+BoundingBox AreaLightNode::GetBoiteCollision(){
+    Vector3 min, max;
+    BoundingBox ma_bounding_box;
+    float rayon_selection = 0.5f;
+    min.x = position.x - rayon_selection;
+    min.y = position.y - rayon_selection;
+    min.z = position.z - rayon_selection;
+    max.x = position.x + rayon_selection;
+    max.y = position.y + rayon_selection;
+    max.z = position.z + rayon_selection;
 
-void AreaLightNode::Update(EditorContext& variables){
-    if (variables.compteur_area_light >= 4) return;
-    int idx = variables.compteur_area_light;
-    this->index_area = idx;//maj id de l'area
-    variables.compteur_area_light++;
-
-    if (!est_allume) {
-        //eteint puissance = 0
-        variables.variables_globales["areaPower[" + std::to_string(idx) + "]"] = 0.0f;
-        return;
-    }
-    //ancienne version de base
-    //Matrix matRot = MatrixRotateXYZ({ rotation.x * DEG2RAD, rotation.y * DEG2RAD, rotation.z * DEG2RAD });
-    //this->direction = Vector3Transform({ 0.0f, -1.0f, 0.0f }, matRot);
-    //this->right     = Vector3Transform({ 1.0f,  0.0f, 0.0f }, matRot);
-    //this->up        = Vector3Transform({ 0.0f,  0.0f, 1.0f }, matRot);
-
-    Matrix matRot = QuaternionToMatrix(orientation);
-    this->direction = Vector3Transform({ 0.0f, -1.0f, 0.0f }, matRot);
-    this->right     = Vector3Transform({ 1.0f,  0.0f, 0.0f }, matRot);
-    this->up        = Vector3Transform({ 0.0f,  0.0f, 1.0f }, matRot);
-
-    std::string iStr = std::to_string(idx);
-    //variables uniques
-    variables.variables_globales["areaDirection[" + iStr + "]"] = this->direction;
-    variables.variables_globales["areaRight[" + iStr + "]"] = this->right;
-    variables.variables_globales["areaUp[" + iStr + "]"] = this->up;
-    variables.variables_globales["areaTaille[" + iStr + "]"] = Vector2{ this->taille.x, this->taille.z };
-    variables.variables_globales["areaColor[" + iStr + "]"] = this->couleur_lumiere;
-    variables.variables_globales["areaPower[" + iStr + "]"] = this->puissance;
-    variables.variables_globales["areaPos[" + iStr + "]"] = this->position;
-    variables.variables_globales["areaPorte[" + iStr + "]"] = this->porte;
-
+    ma_bounding_box.min = min;
+    ma_bounding_box.max = max;
+    return ma_bounding_box;
 }

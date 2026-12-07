@@ -8,11 +8,11 @@ class SoleilNode : public LumiereOmbreNode {
         SoleilNode();
         void Update(EditorContext& variables) override;
         void Draw(EditorContext& variables) override;
-        std::unique_ptr<SceneNode> Cloner() override;
+        std::string GetInitCode(EditorContext& variables) override;
         std::string GetUpdateCode(EditorContext& variables) override;
         std::string GetDrawCode() override;
-        std::string GetInitCode(EditorContext& variables) override;
         std::string GetCleanupCode() override;
+        std::unique_ptr<SceneNode> Cloner() override;
         std::string GetType() const override {
             return "SoleilNode";
         }
