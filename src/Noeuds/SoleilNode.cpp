@@ -97,6 +97,13 @@ std::string SoleilNode::GetUpdateCode(EditorContext& variables){
          << std::to_string(couleur_lumiere.y) << "f, " 
          << std::to_string(couleur_lumiere.z) << "f };\n";
 
+    //calcul si on a le soleil allumé ou pas
+    float puissance_export = 0.0f;
+    if(est_allume){
+        puissance_export = puissance;
+    }
+    
+    code << "    puissance_" << nom << " = " << std::to_string(puissance_export) << "f;\n";
     //check les shaders enregistrés pour générer l'envoi vers chacun
     for (const auto& [nom_shader, shader_raylib] : variables.gestionnaire_shaders->dictionnaire_shaders) {
         std::string s_var = FormaterNomVariableShader(nom_shader);
@@ -125,7 +132,12 @@ std::string SoleilNode::GetInitCode(EditorContext& variables){
     //on donne nos loc ? je sais pas si c'est pas dans le shader qu'on fait ça plutot
     code << "Vector3 dir_" << nom << "= Vector3{" << std::to_string(direction.x) <<"f,"<< std::to_string(direction.y) <<"f,"<< std::to_string(direction.z)<<"f};\n";
     code << "Vector3 couleur_" << nom << "= {" << std::to_string(couleur_lumiere.x) <<"f,"<< std::to_string(couleur_lumiere.y) <<"f,"<< std::to_string(couleur_lumiere.z)<<"f};\n";
-    code << "float puissance_" << nom << " = " << std::to_string(puissance) <<"f;\n";
+    float puissance_export = 0.0f;
+    if (est_allume) {
+        puissance_export = puissance;
+    }
+    code << "float puissance_" << nom << " = " << std::to_string(puissance_export) << "f;\n";
+
     if(Ombre){
         code << "int slot_" << nom << " = 6+"<< index_ombre <<";\n";
         code << "RenderTexture2D texture_ombre_" << nom << " = LoadShadowmapRenderTexture(" << std::to_string(res_shadowmap) << "," << std::to_string(res_shadowmap) << ");\n";
@@ -149,6 +161,15 @@ std::string SoleilNode::GetInitCode(EditorContext& variables){
             }
         }
         return code.str();
+}
+
+std::string SoleilNode::GetCleanupCode(){
+    if(Ombre){
+        std::stringstream code; 
+        code <<  "    UnloadShadowmapRenderTexture(texture_ombre_" << nom << ");\n";
+        return code.str();
+    }
+    return "";
 }
 
 BoundingBox SoleilNode::GetBoiteCollision(){
