@@ -117,6 +117,10 @@ std::string AreaLightNode::GetUpdateCode(EditorContext& variables){
     return code.str();
 }
 
+std::string AreaLightNode::GetCleanupCode() {
+    return "    UnloadModel(surface_" + nom + ");\n";
+}
+
 void AreaLightNode::Draw(EditorContext& variables){
     //Matrix matScale = MatrixScale(taille.x, 1.0f, taille.z);
     //Matrix matFlip  = MatrixRotateX(180.0f * DEG2RAD);
@@ -181,7 +185,7 @@ std::unique_ptr<SceneNode> AreaLightNode::Cloner(){
 void AreaLightNode::Update(EditorContext& variables){
     if (variables.compteur_area_light >= 4) return;
     int idx = variables.compteur_area_light;
-    this->index_area = idx;
+    this->index_area = idx;//maj id de l'area
     variables.compteur_area_light++;
 
     if (!est_allume) {

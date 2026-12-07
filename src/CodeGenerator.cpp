@@ -1,6 +1,10 @@
 #include "Noeuds/SceneNode.h"
 #include "Noeuds/LightNode.h"
 #include "Noeuds/LumiereOmbreNode.h"//au cas où
+#include "Noeuds/SpotNode.h"
+#include "Noeuds/AreaLightNode.h"
+#include "Noeuds/SoleilNode.h"
+
 #include <algorithm>
 
 std::string FormaterNomVariableShader(const std::string& nomBrut) {
@@ -116,10 +120,14 @@ std::string GenererCodeComplet(const std::vector<std::unique_ptr<SceneNode>>& no
     int compteur_export = 0;
     int compteur_spot_export = 0;
     int compteur_area_export = 0;
-    
+
     for (auto& node : nodes) {
         if (node->GetType() == "LightNode" || node->GetType() == "Light") {
             static_cast<LightNode*>(node.get())->index = compteur_export++;
+        }else if (node->GetType() == "SpotNode") {
+            static_cast<SpotNode*>(node.get())->index_spot = compteur_spot_export++;
+        }else if (node->GetType() == "AreaLightNode") {
+            static_cast<AreaLightNode*>(node.get())->index_area = compteur_area_export++;
         }
     }
     //init des modeles
@@ -155,6 +163,14 @@ std::string GenererCodeComplet(const std::vector<std::unique_ptr<SceneNode>>& no
         code << "    int locCount_" << nom_shader << " = GetShaderLocation("<<varName << ", \"lightCount\");\n";
         code << "    int count_" << nom_shader << " = " << compteur_export << ";\n";
         code << "    SetShaderValue("<< varName << ", locCount_" << nom_shader << ", &count_" << nom_shader << ", SHADER_UNIFORM_INT);\n";
+
+        code << "    int locSpotCount_" << nom_shader << " = GetShaderLocation(" << varName << ", \"spotLightCount\");\n";
+        code << "    int SpotCount_" << nom_shader << " = " << compteur_spot_export << ";\n";
+        code << "    SetShaderValue(" << varName << ", locSpotCount_" << nom_shader << ", &spotCount_" << nom_shader << ", SHADER_UNIFORM_INT);\n";
+
+        code << "    int locAreaCount_" << nom_shader << " = GetShaderLocation(" << varName << ", \"areaLightCount\");\n";
+        code << "    int areaCount_" << nom_shader << " = " << compteur_area_export << ";\n";
+        code << "    SetShaderValue(" << varName << ", locAreaCount_" << nom_shader << ", &areaCount_" << nom_shader << ", SHADER_UNIFORM_INT);\n";
     }
 
     if (est3D){    

@@ -151,9 +151,18 @@ std::string SpotNode::GetUpdateCode(EditorContext& variables){
         code << "ombre_cam_" << nom << ".fovy = " << std::to_string(angle) << "f;\n";
         code << "if (fabs(dir_norm_"<< nom <<".x) < 0.001f && fabs(dir_norm_"<< nom <<".z) < 0.001f) {ombre_cam_" << nom << ".up = Vector3{ 0.0f, 0.0f, -1.0f };}\n";
         code << "else{ombre_cam_" << nom << ".up = Vector3{ 0.0f, 1.0f, 0.0f };}\n";
+        //TODO ajouter Changementshadowmap si la resolution change on le met dans le code exporté ici ?
     }
 
     return code.str();
+}
+
+std::string SpotNode::GetCleanupCode(){
+    if(Ombre){
+        std::stringstream code; 
+        code <<  "    UnloadShadowmapRenderTexture(texture_ombre_" << nom << ");\n";
+        return code.str();
+    }
 }
 
 BoundingBox SpotNode::GetBoiteCollision(){
