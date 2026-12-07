@@ -167,13 +167,22 @@ void Ranger_Fenetres(){
     ImGui::SetWindowPos ("Ajouts", {0, menu + HAUTEUR_BARRE});
     ImGui::SetWindowSize("Ajouts", {W, hauteur_ajouts});
 
-    //colonne de gauche
+    //colonne de gauche : les fenetres caméra en bas, l'outliner prend tout le reste
+    float hauteur_controle = 0.0f;
+    float hauteur_type = 0.0f;
+    if (afficher_controle_camera) {
+        hauteur_controle = reste * 0.3f;
+    }
+    if (afficher_type_camera) {
+        hauteur_type = reste * 0.2f;
+    }
+    float hauteur_outliner = reste - hauteur_controle - hauteur_type;
     ImGui::SetWindowPos ("Outliner", {0, haut});
-    ImGui::SetWindowSize("Outliner", {gauche, reste * 0.5f});
-    ImGui::SetWindowPos ("Contrôle Caméra", {0, haut + reste * 0.5f});
-    ImGui::SetWindowSize("Contrôle Caméra", {gauche, reste * 0.3f});
-    ImGui::SetWindowPos ("Type de caméra", {0, haut + reste * 0.8f});
-    ImGui::SetWindowSize("Type de caméra", {gauche, reste * 0.2f});
+    ImGui::SetWindowSize("Outliner", {gauche, hauteur_outliner});
+    ImGui::SetWindowPos ("Contrôle Caméra", {0, haut + hauteur_outliner});
+    ImGui::SetWindowSize("Contrôle Caméra", {gauche, hauteur_controle});
+    ImGui::SetWindowPos ("Type de caméra", {0, haut + hauteur_outliner + hauteur_controle});
+    ImGui::SetWindowSize("Type de caméra", {gauche, hauteur_type});
 
     //colonne de droite (inspecteur + shader en onglets)
     ImGui::SetWindowPos ("Inspecteur", {W - droite, haut});
@@ -418,18 +427,13 @@ void Dessiner_MenuPrincipale(SceneManager& La_scene, EditorContext& Les_variable
         //pour remettre les fenetres a leur place si on les a bougées
         if (ImGui::BeginMenu("Fenêtres")) {
             //coché = la fenetre est affichée
-            //quand on en ouvre une on range tout pour qu'elle arrive a sa place
-            bool ouverture = false;
-            if (ImGui::MenuItem("Ajouts",          nullptr, &afficher_ajouts)          && afficher_ajouts)          ouverture = true;
-            if (ImGui::MenuItem("Outliner",        nullptr, &afficher_outliner)        && afficher_outliner)        ouverture = true;
-            if (ImGui::MenuItem("Inspecteur",      nullptr, &afficher_inspecteur)      && afficher_inspecteur)      ouverture = true;
-            if (ImGui::MenuItem("Contrôle Caméra", nullptr, &afficher_controle_camera) && afficher_controle_camera) ouverture = true;
-            if (ImGui::MenuItem("Type de caméra",  nullptr, &afficher_type_camera)     && afficher_type_camera)     ouverture = true;
-            if (ImGui::MenuItem("Aperçu du code",  nullptr, &afficher_code)            && afficher_code)            ouverture = true;
-            if (ImGui::MenuItem("Console",         nullptr, &afficher_console)         && afficher_console)         ouverture = true;
-            if (ouverture) {
-                ranger_fenetres = true;
-            }
+            ImGui::MenuItem("Ajouts",          nullptr, &afficher_ajouts);
+            ImGui::MenuItem("Outliner",        nullptr, &afficher_outliner);
+            ImGui::MenuItem("Inspecteur",      nullptr, &afficher_inspecteur);
+            ImGui::MenuItem("Contrôle Caméra", nullptr, &afficher_controle_camera);
+            ImGui::MenuItem("Type de caméra",  nullptr, &afficher_type_camera);
+            ImGui::MenuItem("Aperçu du code",  nullptr, &afficher_code);
+            ImGui::MenuItem("Console",         nullptr, &afficher_console);
             ImGui::Separator();
             if (ImGui::MenuItem("Ranger les fenêtres")) {
                 ranger_fenetres = true;
@@ -1336,6 +1340,27 @@ void gere_interface(SceneManager& La_scene, Camera3D& cameraEditeur, EditorConte
     if (GetScreenWidth() != ancienne_largeur || GetScreenHeight() != ancienne_hauteur) {
         ancienne_largeur = GetScreenWidth();
         ancienne_hauteur = GetScreenHeight();
+        ranger_fenetres = true;
+    }
+    //pareil si on ouvre ou ferme une fenetre (menu ou croix)
+    static bool ancien_controle_camera = afficher_controle_camera;
+    static bool ancien_type_camera = afficher_type_camera;
+    static bool ancien_code = afficher_code;
+    static bool ancien_console = afficher_console;
+    static bool ancien_outliner = afficher_outliner;
+    static bool ancien_inspecteur = afficher_inspecteur;
+    static bool ancien_ajouts = afficher_ajouts;
+    if (afficher_controle_camera != ancien_controle_camera || afficher_type_camera != ancien_type_camera ||
+        afficher_code != ancien_code || afficher_console != ancien_console ||
+        afficher_outliner != ancien_outliner || afficher_inspecteur != ancien_inspecteur ||
+        afficher_ajouts != ancien_ajouts) {
+        ancien_controle_camera = afficher_controle_camera;
+        ancien_type_camera = afficher_type_camera;
+        ancien_code = afficher_code;
+        ancien_console = afficher_console;
+        ancien_outliner = afficher_outliner;
+        ancien_inspecteur = afficher_inspecteur;
+        ancien_ajouts = afficher_ajouts;
         ranger_fenetres = true;
     }
     //a la fin car les fenetres doivent deja exister
