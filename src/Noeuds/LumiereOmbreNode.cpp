@@ -161,7 +161,10 @@ void SoleilNode::Update(EditorContext& variables){
         variables.variables_globales["sunPower"] = 0.0f;
         return;
     }
-
+    //maj direction
+    Matrix matRot = QuaternionToMatrix(orientation);
+    this->direction = Vector3Transform({ 0.0f, -1.0f, 0.0f }, matRot);
+    
     //un sele soleil
     //variables uniques.
     variables.variables_globales["sunDirection"] = this->direction;
@@ -335,6 +338,9 @@ void SpotNode::Update(EditorContext& variables){
         variables.variables_globales["spotPower[" + std::to_string(index_spot) + "]"] = 0.0f;
         return;
     }
+    //maj direction
+    Matrix matRot = QuaternionToMatrix(orientation);
+    this->direction = Vector3Transform({ 0.0f, -1.0f, 0.0f }, matRot);
 
     //variables uniques
     variables.variables_globales["spotDirection[" + std::to_string(index_spot) + "]"] = this->direction;
@@ -540,7 +546,9 @@ AreaLightNode::AreaLightNode() {
 }
 
 AreaLightNode::~AreaLightNode() {
-    UnloadModel(surface);
+    if (surface.meshCount > 0) {
+        UnloadModel(surface);
+    }
 }
 
 std::string AreaLightNode::GetDrawCode(){
