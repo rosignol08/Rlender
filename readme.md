@@ -42,7 +42,7 @@ Depuis la racine du projet, le script `build.sh` accepte deux commandes :
 
 ```bash
 ./build.sh comp # Vide build, configure CMake et compile en parallele
-./build.sh run  # Relance seulement la compilation en parallele
+./build.sh run  # Compile en parallele puis lance l'application
 ```
 
 La commande `comp` supprime tout le contenu de `build` avant de le reconfigurer.

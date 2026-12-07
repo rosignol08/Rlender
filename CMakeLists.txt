@@ -24,6 +24,8 @@ set(SRCS
     src/Noeuds/LightNode.cpp
     src/Noeuds/LumiereOmbreNode.cpp
     src/Noeuds/SoleilNode.cpp
+    src/Noeuds/SpotNode.cpp
+    src/Noeuds/AreaLightNode.cpp
     src/Interface.cpp
     src/tinyfiledialogs.c
     lib/rlImGui/rlImGui.cpp

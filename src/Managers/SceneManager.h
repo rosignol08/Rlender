@@ -10,6 +10,10 @@
 #include "ModelManager.h"
 #include "../Noeuds/LightNode.h"
 #include "../Noeuds/LumiereOmbreNode.h"
+#include "../Noeuds/SoleilNode.h"
+#include "../Noeuds/SpotNode.h"
+#include "../Noeuds/AreaLightNode.h"
+
 #pragma once
 /*
 classe pour gerer la scene qui va permettre d'ajouter ou suprimer des noeuds

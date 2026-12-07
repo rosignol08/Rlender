@@ -22,6 +22,7 @@ case "$1" in
             exit 1
         fi
         make -C "$BUILD_DIR" -j"$(nproc)"
+        (cd "$BUILD_DIR" && ./application)
         ;;
     comp)
         mkdir -p "$BUILD_DIR"
