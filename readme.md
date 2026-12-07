@@ -36,12 +36,22 @@ Pour lancer le programme :
 
 Ne pas utiliser `-G "NMake Makefiles"` sauf si Visual Studio et `nmake` sont installes.
 
-## Compilation sous Linux/macOS
+## Compilation sous Linux
+
+Depuis la racine du projet, le script `build.sh` accepte deux commandes :
+
+```bash
+./build.sh comp # Vide build, configure CMake et compile en parallele
+./build.sh run  # Relance seulement la compilation en parallele
+```
+
+La commande `comp` supprime tout le contenu de `build` avant de le reconfigurer.
+
+## Compilation sous macOS
 
 Depuis la racine du projet :
 
 ```bash
-rm -rf build/*
 cmake -S . -B build
 cmake --build build --parallel
 ```
