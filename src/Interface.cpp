@@ -139,6 +139,15 @@ void Gerer_Raccourcis(SceneManager& La_scene, EditorContext& Les_variables){
 //pour ranger les fenetres
 bool ranger_fenetres = true; //true au lancement pour tout ranger direct
 
+//les fenetres qu'on peut afficher ou cacher dans le menu Fenêtres
+bool afficher_ajouts          = true;
+bool afficher_outliner        = true;
+bool afficher_inspecteur      = true;
+bool afficher_controle_camera = true;
+bool afficher_type_camera     = true;
+bool afficher_code            = true;
+bool afficher_console         = true;
+
 //place chaque fenetre selon la taille de l'ecran
 void Ranger_Fenetres(){
     float W = (float)GetScreenWidth();
@@ -178,6 +187,7 @@ void Ranger_Fenetres(){
 
 //les boutons d'ajout rangés par onglets
 void Dessiner_Boutons_Ajouts(SceneManager& La_scene, EditorContext& Les_variables){
+    if (!afficher_ajouts) return;
     ImGui::Begin("Ajouts", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoScrollbar);
     ImVec2 taille_bouton = {78.0f, 28.0f};
     if (ImGui::BeginTabBar("OngletsAjouts")){
@@ -406,6 +416,15 @@ void Dessiner_MenuPrincipale(SceneManager& La_scene, EditorContext& Les_variable
         }
         //pour remettre les fenetres a leur place si on les a bougées
         if (ImGui::BeginMenu("Fenêtres")) {
+            //coché = la fenetre est affichée
+            ImGui::MenuItem("Ajouts",          nullptr, &afficher_ajouts);
+            ImGui::MenuItem("Outliner",        nullptr, &afficher_outliner);
+            ImGui::MenuItem("Inspecteur",      nullptr, &afficher_inspecteur);
+            ImGui::MenuItem("Contrôle Caméra", nullptr, &afficher_controle_camera);
+            ImGui::MenuItem("Type de caméra",  nullptr, &afficher_type_camera);
+            ImGui::MenuItem("Aperçu du code",  nullptr, &afficher_code);
+            ImGui::MenuItem("Console",         nullptr, &afficher_console);
+            ImGui::Separator();
             if (ImGui::MenuItem("Ranger les fenêtres")) {
                 ranger_fenetres = true;
             }
@@ -434,7 +453,8 @@ const char* Nom_Type(const std::string& type){
 }
 
 void Dessiner_Hierarchie(SceneManager& La_scene, EditorContext& Les_variables){
-    ImGui::Begin("Outliner");
+    if (!afficher_outliner) return;
+    ImGui::Begin("Outliner", &afficher_outliner);
         //recherche par nom
         static ImGuiTextFilter filtre;
         ImGui::SetNextItemWidth(-1);
@@ -914,12 +934,14 @@ void Dessiner_ControlesCamera(Camera3D& cameraEditeur, EditorContext& Les_variab
         ImGui::ProgressBar(Les_variables.tempsMaintien / Les_variables.tempsExige, {150.0f, 15.0f});
         ImGui::End();
     }
-    ImGui::Begin("Contrôle Caméra");
-    ImGui::Text("Mode de déplacement :");
+    //meme si la fenetre est cachée la camera doit pouvoir bouger
     if (Les_variables.modeFlyActif){
         UpdateCamera(&cameraEditeur, Les_variables.modeCameraActif);
     }
-    else{
+    if (afficher_controle_camera){
+    ImGui::Begin("Contrôle Caméra", &afficher_controle_camera);
+    ImGui::Text("Mode de déplacement :");
+    if (!Les_variables.modeFlyActif){
         if (ImGui::RadioButton("Première Personne (FPS)", Les_variables.modeCameraActif == CAMERA_FIRST_PERSON))
         {
             Les_variables.modeCameraActif = CAMERA_FIRST_PERSON;
@@ -941,9 +963,11 @@ void Dessiner_ControlesCamera(Camera3D& cameraEditeur, EditorContext& Les_variab
     ImGui::Separator();
     //ImGui::Text("Maintiens le Clic Droit pour bouger"); plus besoin
     ImGui::End();
+    }
 
     // pour changer le type de la caméra
-    ImGui::Begin("Type de caméra");
+    if (afficher_type_camera){
+    ImGui::Begin("Type de caméra", &afficher_type_camera);
     if (ImGui::Button("Perspective", {30.0f, 30.0f})){
         // si on clique sur ce bouton ça change le mode
         if (!Les_variables.perspect)
@@ -968,10 +992,10 @@ void Dessiner_ControlesCamera(Camera3D& cameraEditeur, EditorContext& Les_variab
     }
 
     ImGui::End();
+    }
 }
 
 void Dessiner_ApercuCode(SceneManager& La_scene, EditorContext& Les_variables, Parametres& Les_parametres){
-    ImGui::Begin("Appercu code");
     //le code genere
     if(Les_variables.flag_changements){
         //si on a eu un changement on augmente le compteur
@@ -985,6 +1009,9 @@ void Dessiner_ApercuCode(SceneManager& La_scene, EditorContext& Les_variables, P
         La_scene.SauvegarderProjet("autosave.json");
         Les_variables.compteurModifs = 0;
     }
+    //le code et la sauvegarde continuent meme si la fenetre est cachée
+    if (!afficher_code) return;
+    ImGui::Begin("Appercu code", &afficher_code);
     std::string code_buf = Les_variables.code_preview;
     if(code_buf.empty()) code_buf = "";//le buffer pour l'api
     //TODO faut agrandire ça pour avoir le preview plus grands mais en ratio de la fenetre
@@ -1095,7 +1122,8 @@ void Dessiner_EditeurShader(SceneManager& La_scene, EditorContext& Les_variables
 
 //panneau de droite : l'inspecteur et le shader dans des onglets
 void Dessiner_PanneauDroite(SceneManager& La_scene, EditorContext& Les_variables, Parametres& Les_parametres, RenderTexture2D& texture_preview){
-    ImGui::Begin("Inspecteur");
+    if (!afficher_inspecteur) return;
+    ImGui::Begin("Inspecteur", &afficher_inspecteur);
     if (ImGui::BeginTabBar("OngletsDroite")){
         if (ImGui::BeginTabItem("Attributs")){
             Dessiner_Inspecteur(La_scene, Les_variables, Les_parametres, texture_preview);
@@ -1187,7 +1215,8 @@ void Fonction_Log(int type_message, const char *texte, va_list arguments){
 }
 
 void Dessiner_Console(SceneManager& La_scene, EditorContext& Les_variables){
-    ImGui::Begin("Console");
+    if (!afficher_console) return; //les logs sont quand meme enregistrés
+    ImGui::Begin("Console", &afficher_console);
     ImGui::BeginChild("ZoneLogs",ImVec2(0,0), true);
     for(auto & ligne : Les_variables.liste_log){
         ImGui::TextUnformatted(ligne.c_str());
