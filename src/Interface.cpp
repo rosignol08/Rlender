@@ -140,13 +140,14 @@ void Gerer_Raccourcis(SceneManager& La_scene, EditorContext& Les_variables){
 bool ranger_fenetres = true; //true au lancement pour tout ranger direct
 
 //les fenetres qu'on peut afficher ou cacher dans le menu Fenêtres
+//au lancement seulement outliner et inspecteur, le reste s'ouvre avec le menu
 bool afficher_ajouts          = true;
 bool afficher_outliner        = true;
 bool afficher_inspecteur      = true;
-bool afficher_controle_camera = true;
-bool afficher_type_camera     = true;
-bool afficher_code            = true;
-bool afficher_console         = true;
+bool afficher_controle_camera = false;
+bool afficher_type_camera     = false;
+bool afficher_code            = false;
+bool afficher_console         = false;
 
 //place chaque fenetre selon la taille de l'ecran
 void Ranger_Fenetres(){
@@ -417,13 +418,18 @@ void Dessiner_MenuPrincipale(SceneManager& La_scene, EditorContext& Les_variable
         //pour remettre les fenetres a leur place si on les a bougées
         if (ImGui::BeginMenu("Fenêtres")) {
             //coché = la fenetre est affichée
-            ImGui::MenuItem("Ajouts",          nullptr, &afficher_ajouts);
-            ImGui::MenuItem("Outliner",        nullptr, &afficher_outliner);
-            ImGui::MenuItem("Inspecteur",      nullptr, &afficher_inspecteur);
-            ImGui::MenuItem("Contrôle Caméra", nullptr, &afficher_controle_camera);
-            ImGui::MenuItem("Type de caméra",  nullptr, &afficher_type_camera);
-            ImGui::MenuItem("Aperçu du code",  nullptr, &afficher_code);
-            ImGui::MenuItem("Console",         nullptr, &afficher_console);
+            //quand on en ouvre une on range tout pour qu'elle arrive a sa place
+            bool ouverture = false;
+            if (ImGui::MenuItem("Ajouts",          nullptr, &afficher_ajouts)          && afficher_ajouts)          ouverture = true;
+            if (ImGui::MenuItem("Outliner",        nullptr, &afficher_outliner)        && afficher_outliner)        ouverture = true;
+            if (ImGui::MenuItem("Inspecteur",      nullptr, &afficher_inspecteur)      && afficher_inspecteur)      ouverture = true;
+            if (ImGui::MenuItem("Contrôle Caméra", nullptr, &afficher_controle_camera) && afficher_controle_camera) ouverture = true;
+            if (ImGui::MenuItem("Type de caméra",  nullptr, &afficher_type_camera)     && afficher_type_camera)     ouverture = true;
+            if (ImGui::MenuItem("Aperçu du code",  nullptr, &afficher_code)            && afficher_code)            ouverture = true;
+            if (ImGui::MenuItem("Console",         nullptr, &afficher_console)         && afficher_console)         ouverture = true;
+            if (ouverture) {
+                ranger_fenetres = true;
+            }
             ImGui::Separator();
             if (ImGui::MenuItem("Ranger les fenêtres")) {
                 ranger_fenetres = true;
