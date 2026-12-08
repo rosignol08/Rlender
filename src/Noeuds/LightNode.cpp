@@ -64,20 +64,14 @@ void LightNode::changement_shadowmap(){
 
 void LightNode::Update(EditorContext& variables){
     //limite de 4 lumières differentes
-    if (!est_allume) return;
-    if (variables.compteur_lumieres >= 4) return;
+    if (!est_allume || this->index < 0) return;
 
     //tableau des lumières "[0]" etc
-    std::string i = "[" + std::to_string(variables.compteur_lumieres) + "]";
-    variables.variables_globales["lightPos" + i] = this->position;
-    variables.variables_globales["lightColor" + i] = this->couleur_lumiere;
+    std::string i = "[" + std::to_string(this->index) + "]";
+    variables.variables_globales["lightPos" + i]       = this->position;
+    variables.variables_globales["lightColor" + i]     = this->couleur_lumiere;
     variables.variables_globales["lightIntensity" + i] = this->intensite;
-    variables.variables_globales["lightPower" + i] = this->puissance;
-
-    variables.compteur_lumieres++;
-    
-    //maj du nombre total de lumières pour le shader
-    variables.variables_globales["lightCount"] = variables.compteur_lumieres;
+    variables.variables_globales["lightPower" + i]     = this->puissance;
 }
 
 
@@ -134,11 +128,13 @@ std::string LightNode::GetDrawCode(){
 
 std::string LightNode::GetInitCode(EditorContext& variables){
     std::stringstream code;
+    float puissance_export = est_allume ? puissance : 0.0f;
+    
     //on donne nos loc ? je sais pas si c'est pas dans le shader qu'on fait ça plutot
     code << "Vector3 pos_"<< nom << "= {" << std::to_string(position.x) <<"f,"<< std::to_string(position.y) <<"f,"<< std::to_string(position.z)<<"f};\n";
     code << "Vector3 couleur_"<< nom << "= {" << std::to_string(couleur_lumiere.x) <<"f,"<< std::to_string(couleur_lumiere.y) <<"f,"<< std::to_string(couleur_lumiere.z)<<"f};\n";
     code << "float intensite_" << this->nom << " = " << std::to_string(intensite) << "f;\n";
-    code << "float puissance_" << this->nom << " = " << std::to_string(puissance) << "f;\n";
+    code << "float puissance_" << this->nom << " = " << std::to_string(puissance_export) << "f;\n";
 
     //les locs pour chaque shader de la banque
     std::string idx = std::to_string(this->index);

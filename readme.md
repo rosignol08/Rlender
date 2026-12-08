@@ -55,6 +55,8 @@ Depuis la racine du projet :
 cmake -S . -B build
 cmake --build build --parallel
 ```
+commande de test d'executable :
+#g++ exporte.cpp -o JeuGenere -lraylib -lGL -lm -lpthread -ldl -lrt -lX11
 
 Remerciements :
 pour le parser json

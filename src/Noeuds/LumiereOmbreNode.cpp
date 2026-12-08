@@ -76,7 +76,8 @@ void LumiereOmbreNode::GenererOmbreEditeur(EditorContext& variables, std::vector
 
 std::string LumiereOmbreNode::GetShadowPassCode(EditorContext& Les_variables, std::string Liste_rendu_ombre){
     std::stringstream code;
-    if(est_allume && Ombre){
+    if(!(est_allume && Ombre) || index_ombre < 0){return"";}
+    else{
         code << "BeginTextureMode(texture_ombre_" << nom << ");\n";
         code << "ClearBackground(WHITE); // Le blanc = profondeur maximale (loin)\n";
         code << "rlSetClipPlanes(" << std::to_string(near_ombre) << ", " << std::to_string(far_ombre) << ");\n";
@@ -102,13 +103,11 @@ std::string LumiereOmbreNode::GetShadowPassCode(EditorContext& Les_variables, st
                  << ", lightViewProj_" << nom << ");\n";
         }
         return code.str();
-    }else{
-        return "";
     }
 }
 
 std::string LumiereOmbreNode::GetShadowBindCode(EditorContext& Les_variables){
-    if(!(est_allume && Ombre) ) return "";
+    if(!(est_allume && Ombre) || index_ombre < 0) return "";
     std::stringstream code;
     code << "rlActiveTextureSlot(slot_" << nom << ");\n";
     code << "rlEnableTexture(texture_ombre_" << nom << ".depth.id);\n";
@@ -121,7 +120,7 @@ std::string LumiereOmbreNode::GetShadowBindCode(EditorContext& Les_variables){
 }
 
 std::string LumiereOmbreNode::GetShadowUnbindCode(){
-    if(!(est_allume && Ombre)) return "";
+    if(!(est_allume && Ombre) || index_ombre < 0) return "";
     std::stringstream code;
     code << "rlActiveTextureSlot(slot_" << nom << ");\n";
     code << "rlDisableTexture();\n";
@@ -130,7 +129,7 @@ std::string LumiereOmbreNode::GetShadowUnbindCode(){
 
 std::string LumiereOmbreNode::GetCleanupCode(){
     //nettoyage
-    if(!Ombre) return "";
+    if(!Ombre || index_ombre < 0) return "";
     std::stringstream code;
     code << "UnloadShadowmapRenderTexture(texture_ombre_" << nom << ");\n";
     return code.str();

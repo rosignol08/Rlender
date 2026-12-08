@@ -7,6 +7,52 @@ void SceneManager::GenererOmbres(EditorContext& variables) {
     }
 }
 
+//////////////fonction template faite pas gemini pour trier et gerer les lumières eteintes ou pas
+static float GetPorteeLumiere(const LightNode* lum) { return lum->intensite; }
+template <typename T>
+static float GetPorteeLumiere(const T* lum) { return lum->porte; }
+
+template <typename T>
+static std::vector<T*> CollecterLumieresActives(
+    const std::vector<std::unique_ptr<SceneNode>>& nodes,
+    const std::string& typeCible,
+    Vector3 camPos,
+    int maxActives,
+    float margeVue = 30.0f)
+{
+    struct Candidat {
+        T* ptr;
+        float distSq;
+    };
+    std::vector<Candidat> candidats;
+
+    for (const auto& n : nodes) {
+        if (n->GetType() == typeCible) {
+            T* lum = static_cast<T*>(n.get());
+            if (!lum->est_allume || lum->puissance <= 0.0f) continue;
+
+            float dSq = Vector3DistanceSqr(camPos, lum->position);
+            float maxDist = GetPorteeLumiere(lum) + margeVue;
+            if (dSq <= maxDist * maxDist) {
+                candidats.push_back({ lum, dSq });
+            }
+        }
+    }
+
+    std::sort(candidats.begin(), candidats.end(), [](const Candidat& a, const Candidat& b) {
+        return a.distSq < b.distSq;
+    });
+
+    std::vector<T*> resultat;
+    int count = std::min((int)candidats.size(), maxActives);
+    resultat.reserve(count);
+    for (int i = 0; i < count; i++) {
+        resultat.push_back(candidats[i].ptr);
+    }
+    return resultat;
+}
+///////////////////////////////////////////
+
 //une boucle qui parcours les noeuds et les dessines chacuns
 void SceneManager::DrawScene(EditorContext& variables, bool drawGizmos){
     int slotTexture = 6; //pour pas écraser les textures (Albedo = 0, Normal = 1, etc.)
@@ -74,34 +120,59 @@ void SceneManager::DrawScene(EditorContext& variables, bool drawGizmos){
 }
 
 void SceneManager::Update(Camera3D& camera_editeur, EditorContext& variables){
-    variables.compteur_lumieres = 0;
-    variables.compteur_area_light = 0;
-    variables.variables_globales["sunPower"] = 0.0f;
+    const int MAX_LIGHTS_ACTIVES = 32;
+    const int MAX_SPOTS_ACTIFS   = 32;
+    const int MAX_AREAS_ACTIVES  = 32;
+    const int MAX_OMBRES_SPOTS   = 4;//pas plus psk on a pas assez de sampler2D sur les bébé gpu :(
     
+    variables.variables_globales["sunPower"] = 0.0f;
     variables.variables_globales["temps"] = (float)GetTime(); //normalement c'est un double mais osef
     variables.variables_globales["viewPos"] = camera_editeur.position;//le point de vue de la vraie camera
     
-    int idx = 0;
     for (auto& n : sceneNodes) {
-        if (n->GetType() == "SpotNode") {
+        std::string type = n->GetType();
+        if (type == "LightNode") static_cast<LightNode*>(n.get())->index = -1;
+        else if (type == "AreaLightNode") static_cast<AreaLightNode*>(n.get())->index_area = -1;
+        else if (type == "SpotNode") {
             SpotNode* s = static_cast<SpotNode*>(n.get());
-            s->index_spot = idx;//recalcul de l'id du spot
-            s->nom_uniform_vp     = "lightVPSpot["   + std::to_string(idx) + "]";
-            s->nom_uniform_shadow = "shadowMapSpot[" + std::to_string(idx) + "]";
-            idx++;
-            variables.variables_globales["spotPower[" + std::to_string(s->index_spot) + "]"] = 0.0f;
-            std::cout << s->nom << " : " << s->index_spot << std::endl;
-        }
+            s->index_spot  = -1;
+            s->index_ombre = -1;
+        }            
     }
-    variables.variables_globales["spotCount"] = idx;   // int
-    //les obj
-    
+        //tri et index des pointlight
+        auto lumieres = CollecterLumieresActives<LightNode>(sceneNodes, "LightNode", camera_editeur.position, MAX_LIGHTS_ACTIVES);
+        for(int i = 0; i < (int)lumieres.size(); ++i){
+            lumieres[i]->index = i;//les MAX_LIGHTS_ACTIVES lumieres les plus proches
+        }
+        variables.variables_globales["LightCount"] = (int)lumieres.size();
+
+        //la meme pour les arealight
+        auto areas = CollecterLumieresActives<AreaLightNode>(sceneNodes, "AreaLightNode", camera_editeur.position, MAX_AREAS_ACTIVES);
+        for (int i = 0; i < (int)areas.size(); i++) {
+            areas[i]->index_area = i;
+        }
+        variables.variables_globales["areaLightCount"] = (int)areas.size();
+
+        //et la meme pour les spot
+        auto spots = CollecterLumieresActives<SpotNode>(sceneNodes, "SpotNode", camera_editeur.position, MAX_SPOTS_ACTIFS);
+        int compteur_ombres = 0;
+        for (int i = 0; i < (int)spots.size(); i++) {
+            spots[i]->index_spot = i;
+            variables.variables_globales["spotPower[" + std::to_string(i) + "]"] = 0.0f;
+            if(spots[i]->Ombre && compteur_ombres < MAX_OMBRES_SPOTS){
+                spots[i]->index_ombre = compteur_ombres;
+                spots[i]->nom_uniform_vp = "lightVPSpot[" + std::to_string(compteur_ombres) + "]";
+                spots[i]->nom_uniform_shadow = "shadowMapSpot[" + std::to_string(compteur_ombres) + "]";
+                compteur_ombres++;
+            }
+        }
+    variables.variables_globales["spotCount"] = (int)spots.size();
+
+    //les obj    
     for(auto& noeud : sceneNodes) {
         //std::cout << "maj neoud " << noeud->GetType() << std::endl;
         noeud->Update(variables);
     }
-    variables.variables_globales["lightCount"] = variables.compteur_lumieres;
-    variables.variables_globales["areaLightCount"] = variables.compteur_area_light;
 }
 
 //ça ajoute un cube simplement
