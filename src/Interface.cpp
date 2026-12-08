@@ -248,6 +248,7 @@ void Dessiner_Boutons_Ajouts(SceneManager& La_scene, EditorContext& Les_variable
                 La_scene.AjouterSpot();
                 Les_variables.flag_changements = true; //pour mettre à jour le code
             }
+            ImGui::SameLine();
             if(ImGui::Button("Area", taille_bouton)){
                 La_scene.AjouterArea();
                 Les_variables.flag_changements = true; //pour mettre à jour le code
@@ -257,6 +258,11 @@ void Dessiner_Boutons_Ajouts(SceneManager& La_scene, EditorContext& Les_variable
         if (ImGui::BeginTabItem("Caméras")){
             if(ImGui::Button("Camera3D", taille_bouton)){
                 La_scene.AjouterCamera3D();
+                Les_variables.flag_changements = true; //pour mettre à jour le code
+            }
+            ImGui::SameLine();
+            if(ImGui::Button("Camera2D", taille_bouton)){
+                La_scene.AjouterCamera2D();
                 Les_variables.flag_changements = true; //pour mettre à jour le code
             }
             ImGui::EndTabItem();
@@ -369,11 +375,20 @@ void Dessiner_MenuPrincipale(SceneManager& La_scene, EditorContext& Les_variable
         }
         //les memes que dans la fenetre Ajouts
         if (ImGui::BeginMenu("Créer")) {
-            if (ImGui::MenuItem("Cube"))    { La_scene.AjouterCube();     Les_variables.flag_changements = true; }
-            if (ImGui::MenuItem("Modèle"))  { La_scene.AjouterModele();   Les_variables.flag_changements = true; }
+            if (ImGui::MenuItem("Cube"))      { La_scene.AjouterCube();     Les_variables.flag_changements = true; }
+            if (ImGui::MenuItem("Sphère"))    { La_scene.AjouterSphere();   Les_variables.flag_changements = true; }
+            if (ImGui::MenuItem("Cône"))      { La_scene.AjouterCone();     Les_variables.flag_changements = true; }
+            if (ImGui::MenuItem("Cylindre"))  { La_scene.AjouterCylindre(); Les_variables.flag_changements = true; }
+            if (ImGui::MenuItem("Plan"))      { La_scene.AjouterPlan();     Les_variables.flag_changements = true; }
+            if (ImGui::MenuItem("Modèle"))    { La_scene.AjouterModele();   Les_variables.flag_changements = true; }
             ImGui::Separator();
-            if (ImGui::MenuItem("Lumière")) { La_scene.AjouterLight();    Les_variables.flag_changements = true; }
-            if (ImGui::MenuItem("Caméra"))  { La_scene.AjouterCamera3D(); Les_variables.flag_changements = true; }
+            if (ImGui::MenuItem("Lumière"))   { La_scene.AjouterLight();    Les_variables.flag_changements = true; }
+            if (ImGui::MenuItem("Soleil"))    { La_scene.AjouterSoleil();   Les_variables.flag_changements = true; }
+            if (ImGui::MenuItem("Spot"))      { La_scene.AjouterSpot();     Les_variables.flag_changements = true; }
+            if (ImGui::MenuItem("Area"))      { La_scene.AjouterArea();     Les_variables.flag_changements = true; }
+            ImGui::Separator();
+            if (ImGui::MenuItem("Caméra 3D")) { La_scene.AjouterCamera3D(); Les_variables.flag_changements = true; }
+            if (ImGui::MenuItem("Caméra 2D")) { La_scene.AjouterCamera2D(); Les_variables.flag_changements = true; }
             ImGui::EndMenu();
         }
         if (ImGui::BeginMenu("Paramètres")) {
@@ -395,7 +410,7 @@ void Dessiner_MenuPrincipale(SceneManager& La_scene, EditorContext& Les_variable
             if (ImGui::InputInt("lignes log", &Les_parametres.nb_lignes_max_console)) {
                 Changement = true;
             }
-            if(ImGui::Button("Plein ecran",{50.0f,50.0f})){
+            if(ImGui::Button("Plein ecran")){
                 //on met le mode plein ecrant ou on le desactive
                 if (!IsWindowState(FLAG_WINDOW_MAXIMIZED)){
                     Les_parametres.Plein_ecran = 1;
@@ -645,7 +660,7 @@ void Dessiner_Inspecteur(SceneManager& La_scene, EditorContext& Les_variables, P
         }else{
             if(noeuds_selectione[0] != nullptr){
 
-                ImGui::Text("Modification de : %s", noeuds_selectione[0]->nom.c_str());
+                ImGui::TextWrapped("Modification de : %s", noeuds_selectione[0]->nom.c_str());
                 ImGui::Separator();
 
                 // sliders pour modifier dynamiquement les variables
@@ -869,7 +884,6 @@ void Dessiner_Inspecteur(SceneManager& La_scene, EditorContext& Les_variables, P
                 //    }
                 //    Les_variables.flag_changements = true;
                 //}
-                ImGui::SameLine();
                 if (ImGui::Button("Reset")) {
                     objet->SetRotationEuler({0.0f, 0.0f, 0.0f});
                     Les_variables.flag_changements = true;
@@ -978,7 +992,12 @@ void Dessiner_ControlesCamera(Camera3D& cameraEditeur, EditorContext& Les_variab
     // pour changer le type de la caméra
     if (afficher_type_camera){
     ImGui::Begin("Type de caméra", &afficher_type_camera);
-    if (ImGui::Button("Perspective", {30.0f, 30.0f})){
+    //les 2 boutons se partagent la largeur, celui actif en bleu
+    float largeur_bouton = (ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x) * 0.5f;
+    if (Les_variables.perspect) ImGui::PushStyleColor(ImGuiCol_Button, ACCENT);
+    bool clic_perspective = ImGui::Button("Perspective", {largeur_bouton, 0.0f});
+    if (Les_variables.perspect) ImGui::PopStyleColor();
+    if (clic_perspective){
         // si on clique sur ce bouton ça change le mode
         if (!Les_variables.perspect)
         {
@@ -989,7 +1008,11 @@ void Dessiner_ControlesCamera(Camera3D& cameraEditeur, EditorContext& Les_variab
             cameraEditeur.projection = Les_variables.type_projection_camera;
         }
     }
-    if (ImGui::Button("Ortogonal", {30.0f, 30.0f})){ // TODO issue #6
+    ImGui::SameLine();
+    if (Les_variables.orto) ImGui::PushStyleColor(ImGuiCol_Button, ACCENT);
+    bool clic_ortho = ImGui::Button("Orthogonal", {largeur_bouton, 0.0f});
+    if (Les_variables.orto) ImGui::PopStyleColor();
+    if (clic_ortho){ // TODO issue #6
         // idem ici
         if (!Les_variables.orto)
         {
@@ -1024,8 +1047,8 @@ void Dessiner_ApercuCode(SceneManager& La_scene, EditorContext& Les_variables, P
     ImGui::Begin("Appercu code", &afficher_code);
     std::string code_buf = Les_variables.code_preview;
     if(code_buf.empty()) code_buf = "";//le buffer pour l'api
-    //TODO faut agrandire ça pour avoir le preview plus grands mais en ratio de la fenetre
-    ImGui::InputTextMultiline(" ", &code_buf[0], code_buf.size()+1, ImVec2(GetScreenWidth()/5.0f,GetScreenHeight()/5.0f), ImGuiInputTextFlags_ReadOnly);
+    //prend toute la place de la fenetre et suit sa taille
+    ImGui::InputTextMultiline("##code", &code_buf[0], code_buf.size()+1, ImVec2(-FLT_MIN, -FLT_MIN), ImGuiInputTextFlags_ReadOnly);
     ImGui::End();
 }
 
@@ -1094,12 +1117,19 @@ void Dessiner_EditeurShader(SceneManager& La_scene, EditorContext& Les_variables
     ImGui::Text("Nom du shader dans la banque :");
     //secu place dans les scting
     Les_variables.nom_nouveau_shader.resize(64);
+    ImGui::SetNextItemWidth(-FLT_MIN);
     ImGui::InputText("###nom_shader", &Les_variables.nom_nouveau_shader[0], 64);
     ImGui::Text("Code Fragment Shader :");
     Les_variables.codeFragmentShader.resize(8192); //alloc 8Ko pour le texte shader TODO voir pour augmenter
-    ImGui::InputTextMultiline("###code_fs", &Les_variables.codeFragmentShader[0], 8192, ImVec2(-1, 300));
+    //on garde la place du bouton compiler en dessous
+    float hauteur_bouton = 30.0f;
+    float hauteur_code = ImGui::GetContentRegionAvail().y - hauteur_bouton - ImGui::GetStyle().ItemSpacing.y;
+    if (hauteur_code < 100.0f) {
+        hauteur_code = 100.0f;
+    }
+    ImGui::InputTextMultiline("###code_fs", &Les_variables.codeFragmentShader[0], 8192, ImVec2(-1, hauteur_code));
     //compil
-    if(ImGui::Button("Compiler et Appliquer", ImVec2(-1, 30))){
+    if(ImGui::Button("Compiler et Appliquer", ImVec2(-1, hauteur_bouton))){
         //clean la string
         std::string nom_propre = std::string(Les_variables.nom_nouveau_shader.c_str());
         //def chemin de sauvgarde
@@ -1134,6 +1164,14 @@ void Dessiner_EditeurShader(SceneManager& La_scene, EditorContext& Les_variables
 void Dessiner_PanneauDroite(SceneManager& La_scene, EditorContext& Les_variables, Parametres& Les_parametres, RenderTexture2D& texture_preview){
     if (!afficher_inspecteur) return;
     ImGui::Begin("Inspecteur", &afficher_inspecteur);
+    //les champs suivent la largeur de la fenetre et gardent de la place pour leur nom a droite
+    float largeur_fenetre = ImGui::GetContentRegionAvail().x;
+    float place_nom = ImGui::GetFontSize() * 9.0f;
+    float largeur_champ = largeur_fenetre - place_nom;
+    if (largeur_champ < largeur_fenetre * 0.5f) {
+        largeur_champ = largeur_fenetre * 0.5f; //fenetre etroite : moitié champ moitié nom
+    }
+    ImGui::PushItemWidth(largeur_champ);
     if (ImGui::BeginTabBar("OngletsDroite")){
         if (ImGui::BeginTabItem("Attributs")){
             Dessiner_Inspecteur(La_scene, Les_variables, Les_parametres, texture_preview);
@@ -1145,6 +1183,7 @@ void Dessiner_PanneauDroite(SceneManager& La_scene, EditorContext& Les_variables
         }
         ImGui::EndTabBar();
     }
+    ImGui::PopItemWidth();
     ImGui::End();
 }
 
