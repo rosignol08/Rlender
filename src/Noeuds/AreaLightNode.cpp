@@ -27,14 +27,12 @@ AreaLightNode::~AreaLightNode() {
 void AreaLightNode::changement_shadowmap(){}
 
 void AreaLightNode::Update(EditorContext& variables){
-    if (variables.compteur_area_light >= 4) return;
-    int idx = variables.compteur_area_light;
-    this->index_area = idx;//maj id de l'area
-    variables.compteur_area_light++;
-
+    if (this->index_area < 0) return;
+    
+    std::string iStr = std::to_string(this->index_area);
     if (!est_allume) {
         //eteint puissance = 0
-        variables.variables_globales["areaPower[" + std::to_string(idx) + "]"] = 0.0f;
+        variables.variables_globales["areaPuissance[" + iStr + "]"] = 0.0f;
         return;
     }
     //ancienne version de base
@@ -48,14 +46,13 @@ void AreaLightNode::Update(EditorContext& variables){
     this->right     = Vector3Transform({ 1.0f,  0.0f, 0.0f }, matRot);
     this->up        = Vector3Transform({ 0.0f,  0.0f, 1.0f }, matRot);
 
-    std::string iStr = std::to_string(idx);
     //variables uniques
     variables.variables_globales["areaDirection[" + iStr + "]"] = this->direction;
     variables.variables_globales["areaRight[" + iStr + "]"] = this->right;
     variables.variables_globales["areaUp[" + iStr + "]"] = this->up;
     variables.variables_globales["areaTaille[" + iStr + "]"] = Vector2{ this->taille.x, this->taille.z };
     variables.variables_globales["areaColor[" + iStr + "]"] = this->couleur_lumiere;
-    variables.variables_globales["areaPower[" + iStr + "]"] = this->puissance;
+    variables.variables_globales["areaPuissance[" + iStr + "]"] = this->puissance;
     variables.variables_globales["areaPos[" + iStr + "]"] = this->position;
     variables.variables_globales["areaPorte[" + iStr + "]"] = this->porte;
 }
@@ -109,7 +106,7 @@ std::string AreaLightNode::GetInitCode(EditorContext& variables){
         code << "    int loc_areaup_"        << nom << "_" << s_var << " = GetShaderLocation(" << s_var << ", \"areaUp["        << idx << "]\");\n";
         code << "    int loc_areataille_"    << nom << "_" << s_var << " = GetShaderLocation(" << s_var << ", \"areaTaille["    << idx << "]\");\n";
         code << "    int loc_areacoul_"      << nom << "_" << s_var << " = GetShaderLocation(" << s_var << ", \"areaColor["     << idx << "]\");\n";
-        code << "    int loc_areapuissance_" << nom << "_" << s_var << " = GetShaderLocation(" << s_var << ", \"areaPower["     << idx << "]\");\n";
+        code << "    int loc_areapuissance_" << nom << "_" << s_var << " = GetShaderLocation(" << s_var << ", \"areaPuissance["     << idx << "]\");\n";
         code << "    int loc_areaporte_"     << nom << "_" << s_var << " = GetShaderLocation(" << s_var << ", \"areaPorte["     << idx << "]\");\n";
     }
     return code.str();
@@ -129,7 +126,7 @@ std::string AreaLightNode::GetUpdateCode(EditorContext& variables){
     code << "    areaup_"    << nom << " = { " << std::to_string(up.x)        << "f, " << std::to_string(up.y)        << "f, " << std::to_string(up.z)        << "f };\n";
     code << "    areataille_"  << nom << " = { " << std::to_string(taille.x)    << "f, " << std::to_string(taille.z)    << "f };\n";
     code << "    areacoul_"  << nom << " = { " << std::to_string(couleur_lumiere.x) << "f, " << std::to_string(couleur_lumiere.y) << "f, " << std::to_string(couleur_lumiere.z) << "f };\n";
-    code << "    areapower_" << nom << " = " << std::to_string(puissance_export) << "f;\n";
+    code << "    areapuissance_" << nom << " = " << std::to_string(puissance_export) << "f;\n";
     code << "    areaporte_" << nom << " = " << std::to_string(porte) << "f;\n";
 
     //check les shaders enregistrés pour générer l'envoi vers chacun
@@ -141,7 +138,7 @@ std::string AreaLightNode::GetUpdateCode(EditorContext& variables){
         code << "    SetShaderValue(" << s_var << ", loc_areaup_"     << nom << "_" << s_var << ", &areaup_"     << nom << ", SHADER_UNIFORM_VEC3);\n";
         code << "    SetShaderValue(" << s_var << ", loc_areataille_" << nom << "_" << s_var << ", &areataille_" << nom << ", SHADER_UNIFORM_VEC2);\n";
         code << "    SetShaderValue(" << s_var << ", loc_areacoul_"   << nom << "_" << s_var << ", &areacoul_"   << nom << ", SHADER_UNIFORM_VEC3);\n";
-        code << "    SetShaderValue(" << s_var << ", loc_areapower_"  << nom << "_" << s_var << ", &areapower_"  << nom << ", SHADER_UNIFORM_FLOAT);\n";
+        code << "    SetShaderValue(" << s_var << ", loc_areapuissance_"  << nom << "_" << s_var << ", &areapuissance_"  << nom << ", SHADER_UNIFORM_FLOAT);\n";
         code << "    SetShaderValue(" << s_var << ", loc_areaporte_"  << nom << "_" << s_var << ", &areaporte_"  << nom << ", SHADER_UNIFORM_FLOAT);\n";
     }
     return code.str();
@@ -158,9 +155,9 @@ std::string AreaLightNode::GetDrawCode() {
     unsigned char g = 0;
     unsigned char b = 0;
     if(est_allume){//une seule condition aulieu de 3
-        (unsigned char)(couleur_lumiere.x * 255.0f);
-        (unsigned char)(couleur_lumiere.y * 255.0f);
-        (unsigned char)(couleur_lumiere.z * 255.0f);
+        r = (unsigned char)(couleur_lumiere.x * 255.0f);
+        g = (unsigned char)(couleur_lumiere.y * 255.0f);
+        b = (unsigned char)(couleur_lumiere.z * 255.0f);
     }
 
     code << "    {\n";

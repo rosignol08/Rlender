@@ -119,13 +119,22 @@ std::string GenererCodeComplet(const std::vector<std::unique_ptr<SceneNode>>& no
     code << "\n";
     int compteur_export = 0;
     int compteur_spot_export = 0;
+    int compteur_ombre_spot_export = 0;
     int compteur_area_export = 0;
 
     for (auto& node : nodes) {
-        if (node->GetType() == "LightNode" || node->GetType() == "Light") {
+        if (node->GetType() == "LightNode") {
             static_cast<LightNode*>(node.get())->index = compteur_export++;
         }else if (node->GetType() == "SpotNode") {
-            static_cast<SpotNode*>(node.get())->index_spot = compteur_spot_export++;
+            SpotNode* s = static_cast<SpotNode*>(node.get());
+            s->index_spot = compteur_spot_export++;
+            if (s->Ombre && compteur_ombre_spot_export < 4) {
+                s->index_ombre = compteur_ombre_spot_export ++;
+                s->nom_uniform_vp     = "lightVPSpot["   + std::to_string(s->index_ombre) + "]";
+                s->nom_uniform_shadow = "shadowMapSpot[" + std::to_string(s->index_ombre) + "]";
+            } else {
+                s->index_ombre = -1;
+            }
         }else if (node->GetType() == "AreaLightNode") {
             static_cast<AreaLightNode*>(node.get())->index_area = compteur_area_export++;
         }
@@ -160,12 +169,12 @@ std::string GenererCodeComplet(const std::vector<std::unique_ptr<SceneNode>>& no
     //nb de lumieres pour chaque shader
     for (const auto& [nom_shader, _] : shaders_manager->dictionnaire_shaders) {
         std::string varName = FormaterNomVariableShader(nom_shader);
-        code << "    int locCount_" << nom_shader << " = GetShaderLocation("<<varName << ", \"lightCount\");\n";
+        code << "    int locCount_" << nom_shader << " = GetShaderLocation("<<varName << ", \"LightCount\");\n";
         code << "    int count_" << nom_shader << " = " << compteur_export << ";\n";
         code << "    SetShaderValue("<< varName << ", locCount_" << nom_shader << ", &count_" << nom_shader << ", SHADER_UNIFORM_INT);\n";
 
-        code << "    int locSpotCount_" << nom_shader << " = GetShaderLocation(" << varName << ", \"spotLightCount\");\n";
-        code << "    int SpotCount_" << nom_shader << " = " << compteur_spot_export << ";\n";
+        code << "    int locSpotCount_" << nom_shader << " = GetShaderLocation(" << varName << ", \"spotCount\");\n";
+        code << "    int spotCount_" << nom_shader << " = " << compteur_spot_export << ";\n";
         code << "    SetShaderValue(" << varName << ", locSpotCount_" << nom_shader << ", &spotCount_" << nom_shader << ", SHADER_UNIFORM_INT);\n";
 
         code << "    int locAreaCount_" << nom_shader << " = GetShaderLocation(" << varName << ", \"areaLightCount\");\n";

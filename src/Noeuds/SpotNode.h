@@ -19,7 +19,7 @@ class SpotNode : public LumiereOmbreNode {
         std::string GetInitCode(EditorContext& variables) override;
         std::string GetUpdateCode(EditorContext& variables) override;
         std::string GetDrawCode() override;
-        std::string GetCleanupCode() override;
+        //std::string GetCleanupCode() override;
         std::string GetType() const override {
             return "SpotNode";
         }
