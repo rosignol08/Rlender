@@ -4,12 +4,30 @@
 EditorContext* contexte_global_pour_les_logs = nullptr;
 int * nb_lignes_max_console; //pointeur argument
 
-//couleur de selection
-const ImVec4 ACCENT       = {0.32f, 0.52f, 0.65f, 1.0f};
-const ImVec4 ACCENT_CLAIR = {0.38f, 0.60f, 0.75f, 1.0f};
+//apparence choisie dans Paramètres > Apparence (enregistrée dans apparence.txt)
+bool theme_clair = false;
+ImVec4 couleur_accent = {0.32f, 0.52f, 0.65f, 1.0f};
+const char* FICHIER_APPARENCE = "apparence.txt";
+
+//couleur de selection (recalculée a partir de couleur_accent)
+ImVec4 ACCENT       = {0.32f, 0.52f, 0.65f, 1.0f};
+ImVec4 ACCENT_CLAIR = {0.38f, 0.60f, 0.75f, 1.0f};
+
+//la meme couleur avec une autre transparence
+ImVec4 Avec_Alpha(ImVec4 couleur, float alpha){
+    return {couleur.x, couleur.y, couleur.z, alpha};
+}
+
+//un peu plus clair
+ImVec4 Eclaircir(ImVec4 couleur){
+    return {std::min(couleur.x + 0.08f, 1.0f), std::min(couleur.y + 0.08f, 1.0f), std::min(couleur.z + 0.08f, 1.0f), couleur.w};
+}
 
 //les couleurs et les tailles de l'interface
 void Appliquer_Theme(){
+    ACCENT = couleur_accent;
+    ACCENT_CLAIR = Eclaircir(couleur_accent);
+
     ImGuiStyle& s = ImGui::GetStyle();
     s.WindowRounding    = 0.0f;
     s.ChildRounding     = 2.0f;
@@ -28,36 +46,128 @@ void Appliquer_Theme(){
     s.WindowTitleAlign  = {0.0f, 0.5f};
 
     ImVec4* c = s.Colors;
-    c[ImGuiCol_Text]                 = {0.86f, 0.86f, 0.86f, 1};
-    c[ImGuiCol_TextDisabled]         = {0.55f, 0.55f, 0.55f, 1};
-    c[ImGuiCol_WindowBg]             = {0.27f, 0.27f, 0.27f, 1};
-    c[ImGuiCol_ChildBg]              = {0.22f, 0.22f, 0.22f, 1};
-    c[ImGuiCol_PopupBg]              = {0.20f, 0.20f, 0.20f, 0.98f};
-    c[ImGuiCol_Border]               = {0.16f, 0.16f, 0.16f, 1};
-    c[ImGuiCol_FrameBg]              = {0.17f, 0.17f, 0.17f, 1};
-    c[ImGuiCol_FrameBgHovered]       = {0.21f, 0.21f, 0.21f, 1};
-    c[ImGuiCol_FrameBgActive]        = {0.24f, 0.24f, 0.24f, 1};
-    c[ImGuiCol_TitleBg]              = {0.21f, 0.21f, 0.21f, 1};
-    c[ImGuiCol_TitleBgActive]        = {0.21f, 0.21f, 0.21f, 1};
-    c[ImGuiCol_MenuBarBg]            = {0.21f, 0.21f, 0.21f, 1};
-    c[ImGuiCol_ScrollbarBg]          = {0.20f, 0.20f, 0.20f, 1};
-    c[ImGuiCol_ScrollbarGrab]        = {0.38f, 0.38f, 0.38f, 1};
+    if (theme_clair){
+        //theme clair
+        c[ImGuiCol_Text]                 = {0.10f, 0.10f, 0.10f, 1};
+        c[ImGuiCol_TextDisabled]         = {0.45f, 0.45f, 0.45f, 1};
+        c[ImGuiCol_WindowBg]             = {0.86f, 0.86f, 0.86f, 1};
+        c[ImGuiCol_ChildBg]              = {0.82f, 0.82f, 0.82f, 1};
+        c[ImGuiCol_PopupBg]              = {0.92f, 0.92f, 0.92f, 0.98f};
+        c[ImGuiCol_Border]               = {0.68f, 0.68f, 0.68f, 1};
+        c[ImGuiCol_FrameBg]              = {0.97f, 0.97f, 0.97f, 1};
+        c[ImGuiCol_FrameBgHovered]       = {0.93f, 0.93f, 0.93f, 1};
+        c[ImGuiCol_FrameBgActive]        = {0.90f, 0.90f, 0.90f, 1};
+        c[ImGuiCol_TitleBg]              = {0.78f, 0.78f, 0.78f, 1};
+        c[ImGuiCol_TitleBgActive]        = {0.78f, 0.78f, 0.78f, 1};
+        c[ImGuiCol_MenuBarBg]            = {0.78f, 0.78f, 0.78f, 1};
+        c[ImGuiCol_ScrollbarBg]          = {0.82f, 0.82f, 0.82f, 1};
+        c[ImGuiCol_ScrollbarGrab]        = {0.62f, 0.62f, 0.62f, 1};
+        c[ImGuiCol_Button]               = {0.74f, 0.74f, 0.74f, 1};
+        c[ImGuiCol_ButtonHovered]        = {0.68f, 0.68f, 0.68f, 1};
+        c[ImGuiCol_HeaderHovered]        = {0.74f, 0.74f, 0.74f, 1};
+        c[ImGuiCol_Separator]            = {0.70f, 0.70f, 0.70f, 1};
+        c[ImGuiCol_Tab]                  = {0.80f, 0.80f, 0.80f, 1};
+        c[ImGuiCol_TabHovered]           = {0.70f, 0.70f, 0.70f, 1};
+        c[ImGuiCol_TabActive]            = {0.88f, 0.88f, 0.88f, 1};
+        c[ImGuiCol_TabUnfocused]         = {0.80f, 0.80f, 0.80f, 1};
+        c[ImGuiCol_TabUnfocusedActive]   = {0.85f, 0.85f, 0.85f, 1};
+    }else{
+        //theme sombre
+        c[ImGuiCol_Text]                 = {0.86f, 0.86f, 0.86f, 1};
+        c[ImGuiCol_TextDisabled]         = {0.55f, 0.55f, 0.55f, 1};
+        c[ImGuiCol_WindowBg]             = {0.27f, 0.27f, 0.27f, 1};
+        c[ImGuiCol_ChildBg]              = {0.22f, 0.22f, 0.22f, 1};
+        c[ImGuiCol_PopupBg]              = {0.20f, 0.20f, 0.20f, 0.98f};
+        c[ImGuiCol_Border]               = {0.16f, 0.16f, 0.16f, 1};
+        c[ImGuiCol_FrameBg]              = {0.17f, 0.17f, 0.17f, 1};
+        c[ImGuiCol_FrameBgHovered]       = {0.21f, 0.21f, 0.21f, 1};
+        c[ImGuiCol_FrameBgActive]        = {0.24f, 0.24f, 0.24f, 1};
+        c[ImGuiCol_TitleBg]              = {0.21f, 0.21f, 0.21f, 1};
+        c[ImGuiCol_TitleBgActive]        = {0.21f, 0.21f, 0.21f, 1};
+        c[ImGuiCol_MenuBarBg]            = {0.21f, 0.21f, 0.21f, 1};
+        c[ImGuiCol_ScrollbarBg]          = {0.20f, 0.20f, 0.20f, 1};
+        c[ImGuiCol_ScrollbarGrab]        = {0.38f, 0.38f, 0.38f, 1};
+        c[ImGuiCol_Button]               = {0.36f, 0.36f, 0.36f, 1};
+        c[ImGuiCol_ButtonHovered]        = {0.44f, 0.44f, 0.44f, 1};
+        c[ImGuiCol_HeaderHovered]        = {0.40f, 0.40f, 0.40f, 1};
+        c[ImGuiCol_Separator]            = {0.18f, 0.18f, 0.18f, 1};
+        c[ImGuiCol_Tab]                  = {0.22f, 0.22f, 0.22f, 1};
+        c[ImGuiCol_TabHovered]           = {0.40f, 0.40f, 0.40f, 1};
+        c[ImGuiCol_TabActive]            = {0.33f, 0.33f, 0.33f, 1};
+        c[ImGuiCol_TabUnfocused]         = {0.22f, 0.22f, 0.22f, 1};
+        c[ImGuiCol_TabUnfocusedActive]   = {0.30f, 0.30f, 0.30f, 1};
+    }
+
+    //la couleur d'accent, pareil pour les 2 themes
     c[ImGuiCol_CheckMark]            = ACCENT_CLAIR;
     c[ImGuiCol_SliderGrab]           = ACCENT;
     c[ImGuiCol_SliderGrabActive]     = ACCENT_CLAIR;
-    c[ImGuiCol_Button]               = {0.36f, 0.36f, 0.36f, 1};
-    c[ImGuiCol_ButtonHovered]        = {0.44f, 0.44f, 0.44f, 1};
     c[ImGuiCol_ButtonActive]         = ACCENT;
     c[ImGuiCol_Header]               = ACCENT;
-    c[ImGuiCol_HeaderHovered]        = {0.40f, 0.40f, 0.40f, 1};
     c[ImGuiCol_HeaderActive]         = ACCENT_CLAIR;
-    c[ImGuiCol_Separator]            = {0.18f, 0.18f, 0.18f, 1};
-    c[ImGuiCol_Tab]                  = {0.22f, 0.22f, 0.22f, 1};
-    c[ImGuiCol_TabHovered]           = {0.40f, 0.40f, 0.40f, 1};
-    c[ImGuiCol_TabActive]            = {0.33f, 0.33f, 0.33f, 1};
-    c[ImGuiCol_TabUnfocused]         = {0.22f, 0.22f, 0.22f, 1};
-    c[ImGuiCol_TabUnfocusedActive]   = {0.30f, 0.30f, 0.30f, 1};
-    c[ImGuiCol_TextSelectedBg]       = {0.32f, 0.52f, 0.65f, 0.5f};
+    c[ImGuiCol_TextSelectedBg]       = Avec_Alpha(ACCENT, 0.5f);
+}
+
+//format : theme_clair (0 ou 1) puis rouge vert bleu
+void Sauvegarder_Apparence(){
+    std::ofstream fichier(FICHIER_APPARENCE);
+    if (fichier.is_open()){
+        fichier << theme_clair << " " << couleur_accent.x << " " << couleur_accent.y << " " << couleur_accent.z;
+    }
+}
+
+//si le fichier existe pas on garde les valeurs de base
+void Charger_Apparence(){
+    std::ifstream fichier(FICHIER_APPARENCE);
+    if (fichier.is_open()){
+        fichier >> theme_clair >> couleur_accent.x >> couleur_accent.y >> couleur_accent.z;
+    }
+}
+
+//sous menu de Paramètres : theme et couleur d'accent
+void Dessiner_Menu_Apparence(){
+    if (ImGui::BeginMenu("Apparence")){
+        bool changement = false;
+
+        if (ImGui::MenuItem("Sombre", nullptr, !theme_clair)){
+            theme_clair = false;
+            changement = true;
+        }
+        if (ImGui::MenuItem("Clair", nullptr, theme_clair)){
+            theme_clair = true;
+            changement = true;
+        }
+        ImGui::Separator();
+
+        ImGui::TextDisabled("Couleur d'accent");
+        const char* noms_couleurs[6] = { "Bleu", "Violet", "Corail", "Menthe", "Rose", "Orange" };
+        ImVec4 couleurs[6] = {
+            {0.32f, 0.52f, 0.65f, 1.0f},
+            {0.55f, 0.42f, 0.85f, 1.0f},
+            {0.90f, 0.45f, 0.35f, 1.0f},
+            {0.25f, 0.70f, 0.52f, 1.0f},
+            {0.85f, 0.38f, 0.58f, 1.0f},
+            {0.90f, 0.60f, 0.22f, 1.0f}
+        };
+        for (int i = 0; i < 6; i++){
+            if (i > 0) ImGui::SameLine();
+            if (ImGui::ColorButton(noms_couleurs[i], couleurs[i], ImGuiColorEditFlags_NoTooltip, {22, 22})){
+                couleur_accent = couleurs[i];
+                changement = true;
+            }
+            if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", noms_couleurs[i]);
+        }
+
+        if (ImGui::ColorEdit3("Personnalisée", &couleur_accent.x, ImGuiColorEditFlags_NoInputs)){
+            changement = true;
+        }
+
+        if (changement){
+            Appliquer_Theme();
+            Sauvegarder_Apparence();
+        }
+        ImGui::EndMenu();
+    }
 }
 
 //l'outil du gizmo (Z deplacer, E tourner, R echelle)
@@ -358,6 +468,8 @@ void Dessiner_MenuPrincipale(SceneManager& La_scene, EditorContext& Les_variable
     }
     //la barre d'en haut
     if(ImGui::BeginMainMenuBar()){
+        //le nom du logiciel en couleur d'accent
+        ImGui::TextColored(ACCENT, "Rlender");
 
         if(ImGui::BeginMenu("Fichier")){
             //si c'est true c'est qu'on a cliqué dessus
@@ -392,6 +504,8 @@ void Dessiner_MenuPrincipale(SceneManager& La_scene, EditorContext& Les_variable
             ImGui::EndMenu();
         }
         if (ImGui::BeginMenu("Paramètres")) {
+            Dessiner_Menu_Apparence();
+            ImGui::Separator();
             bool Changement = false;//c'est remis à false à chaque fois
 
             if (ImGui::SliderInt("Seuil de Sauvegarde", &Les_parametres.limiteSauvgarde, 10, 200)) {
@@ -463,7 +577,10 @@ void Dessiner_MenuPrincipale(SceneManager& La_scene, EditorContext& Les_variable
 //une couleur et un nom pour chaque type d'objet
 ImU32 Couleur_Type(const std::string& type){
     if (type == "Camera3D")   return IM_COL32(120, 200, 140, 255); //vert
+    if (type == "Camera2D")   return IM_COL32(120, 200, 140, 255); //vert
     if (type == "LightNode")  return IM_COL32(240, 200,  90, 255); //jaune
+    if (type == "SpotNode")   return IM_COL32(240, 200,  90, 255); //jaune
+    if (type == "AreaLightNode") return IM_COL32(240, 200,  90, 255); //jaune
     if (type == "SoleilNode") return IM_COL32(250, 150,  70, 255); //orange
     if (type == "ModeleNode") return IM_COL32(180, 140, 230, 255); //violet
     return IM_COL32(110, 170, 210, 255);                           //bleu pour le reste (cube...)
@@ -471,7 +588,10 @@ ImU32 Couleur_Type(const std::string& type){
 
 const char* Nom_Type(const std::string& type){
     if (type == "Camera3D")   return "Caméra";
+    if (type == "Camera2D")   return "Caméra";
     if (type == "LightNode")  return "Lumière";
+    if (type == "SpotNode")   return "Lumière";
+    if (type == "AreaLightNode") return "Lumière";
     if (type == "SoleilNode") return "Soleil";
     if (type == "ModeleNode") return "Modèle";
     return "Mesh";
@@ -1356,6 +1476,7 @@ void gere_interface(SceneManager& La_scene, Camera3D& cameraEditeur, EditorConte
     //le theme une seule fois
     static bool premiere_fois = true;
     if (premiere_fois){
+        Charger_Apparence();
         Appliquer_Theme();
         premiere_fois = false;
     }
