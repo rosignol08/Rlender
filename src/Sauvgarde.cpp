@@ -104,6 +104,7 @@ void SceneManager::SauvegarderProjet(std::string cheminFichier) {
         //les Vector3 de Raylib en tableaux JSON = [x, y, z]
         noeud_json["position"] = { actuel->position.x, actuel->position.y, actuel->position.z };
         noeud_json["rotation"] = { actuel->rotation.x, actuel->rotation.y, actuel->rotation.z };
+        noeud_json["orientation"] = { actuel->orientation.x, actuel->orientation.y, actuel->orientation.z, actuel->orientation.w };
         noeud_json["taille"]   = { actuel->taille.x, actuel->taille.y, actuel->taille.z };
         noeud_json["id_materiau"] = actuel->id_materiau;
         //idem pour la couleur
@@ -119,22 +120,65 @@ void SceneManager::SauvegarderProjet(std::string cheminFichier) {
                 noeud_json["projetction_cam"] = cam->projetction_cam;
             }
         }
-        if(actuel->type == "camera2D"){
+        else if(actuel->type == "camera2D"){
             Camera2DNode* cam = dynamic_cast<Camera2DNode*>(actuel);//faut dire que le noeud peut etre une camera
             if (cam != nullptr) {
                 noeud_json["zoom_camera"] = cam->zoom_camera;
             }
         }
         //si c'est une lumière :
-        if(actuel->type == "SoleilNode"){
+        else if(actuel->type == "SoleilNode"){
             SoleilNode* sol = dynamic_cast<SoleilNode*>(actuel);//faut dire que le noeud peut etre un soleil
             if (sol != nullptr) {
+                noeud_json["couleur_lumiere"] = {sol->couleur_lumiere.x,sol->couleur_lumiere.y,sol->couleur_lumiere.z};
                 noeud_json["puissance_lumiere"] = sol->puissance;
-                noeud_json["couleur_lumiere"] = {sol->couleur_lumiere.x,sol->couleur_lumiere.y,sol->couleur_lumiere.z};                
                 noeud_json["est_allume"] = sol->est_allume;
+                noeud_json["ombre_active"] = sol->Ombre;
+                noeud_json["res_shadowmap"] = sol->res_shadowmap;
+                noeud_json["near_ombre"] = sol->near_ombre;
+                noeud_json["far_ombre"] = sol->far_ombre;
             }
         }
-        if (actuel->type == "LightNode") {
+        else if(actuel->type == "SpotNode"){
+            SpotNode* spot = dynamic_cast<SpotNode*>(actuel);//faut dire que le noeud peut etre un soleil
+            if (spot != nullptr) {
+                noeud_json["couleur_lumiere"] = {spot->couleur_lumiere.x,spot->couleur_lumiere.y,spot->couleur_lumiere.z};
+                noeud_json["puissance_lumiere"] = spot->puissance;
+                noeud_json["est_allume"] = spot->est_allume;
+                noeud_json["ombre_active"] = spot->Ombre;
+                noeud_json["res_shadowmap"] = spot->res_shadowmap;
+                noeud_json["near_ombre"] = spot->near_ombre;
+                noeud_json["far_ombre"] = spot->far_ombre;
+                noeud_json["porte"] = spot->porte;
+                noeud_json["angle"] = spot->angle;
+                noeud_json["angle_interieur"] = spot->angle_interieur;
+            }
+        }
+        else if(actuel->type == "SpotNode"){
+            SpotNode* spot = dynamic_cast<SpotNode*>(actuel);//faut dire que le noeud peut etre un soleil
+            if (spot != nullptr) {
+                noeud_json["couleur_lumiere"] = {spot->couleur_lumiere.x,spot->couleur_lumiere.y,spot->couleur_lumiere.z};
+                noeud_json["puissance_lumiere"] = spot->puissance;
+                noeud_json["est_allume"] = spot->est_allume;
+                noeud_json["ombre_active"] = spot->Ombre;
+                noeud_json["res_shadowmap"] = spot->res_shadowmap;
+                noeud_json["near_ombre"] = spot->near_ombre;
+                noeud_json["far_ombre"] = spot->far_ombre;
+                noeud_json["porte"] = spot->porte;
+                noeud_json["angle"] = spot->angle;
+                noeud_json["angle_interieur"] = spot->angle_interieur;
+            }
+        }
+        else if(actuel->type == "AreaLightNode"){
+            AreaLightNode* area = dynamic_cast<AreaLightNode*>(actuel);//faut dire que le noeud peut etre un soleil
+            if (area != nullptr) {
+                noeud_json["couleur_lumiere"] = {area->couleur_lumiere.x,area->couleur_lumiere.y,area->couleur_lumiere.z};
+                noeud_json["puissance_lumiere"] = area->puissance;
+                noeud_json["est_allume"] = area->est_allume;
+                noeud_json["porte"] = area->porte;
+            }
+        }
+        else if (actuel->type == "LightNode") {
             LightNode* lumiere = dynamic_cast<LightNode*>(actuel);
             if (lumiere != nullptr) {
                 noeud_json["puissance_lumiere"] = lumiere->puissance;
@@ -143,12 +187,12 @@ void SceneManager::SauvegarderProjet(std::string cheminFichier) {
                 noeud_json["intensite_lumiere"] = lumiere->intensite;//rayon d'atténuation
             }
         }
-        if(actuel->type == "ModeleNode"){
+        else if(actuel->type == "ModeleNode"){
             ModeleNode* modele = dynamic_cast<ModeleNode*>(actuel);
             if(modele != nullptr){
                 noeud_json["chemin_modele"] = modele->chemin_modele;
             }
-        }
+        }else{continue;}
         //ajout du noeud à la sauvgarde du projet
         projet_json["noeuds"].push_back(noeud_json);
     }
@@ -378,15 +422,15 @@ void SceneManager::ChargerProjet(std::string cheminFichier){
             continue;
         }
 
-        if (!element_json.contains("nom") || !element_json.contains("isSelected") ||
+        if (!element_json.contains("nom") ||
             !element_json.contains("couleur") || !element_json.contains("position") ||
             !element_json.contains("rotation") || !element_json.contains("taille")) {
             continue;
         }
 
-        nouveau_noeud->type = le_type;
+        nouveau_noeud->GetType() = le_type;
         nouveau_noeud->nom = element_json["nom"];
-        nouveau_noeud->isSelected = element_json["isSelected"];
+        nouveau_noeud->isSelected = element_json.value("isSelected", false);
         //pour la couleur faut voir comment je fait passer ça on va dire un tableau de 4 float
         nouveau_noeud->couleur.r = element_json["couleur"][0];
         nouveau_noeud->couleur.g = element_json["couleur"][1];

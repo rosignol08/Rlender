@@ -111,10 +111,10 @@ void CubeNode::Draw(EditorContext& variables){
     }
     Shader le_shader = modele.materials[0].shader;//pour limiter les acces mémoire
     AppliquerVariablesGlobales(variables, le_shader);//fonction utilitaire de gestion des uniformes de shaders
-    Matrix matTransform = MatrixIdentity();
-    matTransform = MatrixMultiply(matTransform, MatrixScale(taille.x, taille.y, taille.z));
-    matTransform = MatrixMultiply(matTransform, MatrixRotateXYZ((Vector3){rotation.x * DEG2RAD, rotation.y * DEG2RAD, rotation.z * DEG2RAD}));
-    matTransform = MatrixMultiply(matTransform, MatrixTranslate(position.x, position.y, position.z));
+    //Matrix matTransform = MatrixIdentity();
+    //matTransform = MatrixMultiply(matTransform, MatrixScale(taille.x, taille.y, taille.z));
+    //matTransform = MatrixMultiply(matTransform, MatrixRotateXYZ((Vector3){rotation.x * DEG2RAD, rotation.y * DEG2RAD, rotation.z * DEG2RAD}));
+    //matTransform = MatrixMultiply(matTransform, MatrixTranslate(position.x, position.y, position.z));
 
     //injecte dans modele
     modele.transform = GetMatriceMonde();

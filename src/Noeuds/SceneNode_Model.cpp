@@ -90,10 +90,10 @@ void ModeleNode::Draw(EditorContext& variables){
             }
         
         AppliquerVariablesGlobales(variables, modele->materials[0].shader);//fonction utilitaire de gestion des uniformes de shaders
-        Matrix matTransform = MatrixIdentity();
-        matTransform = MatrixMultiply(matTransform, MatrixScale(taille.x, taille.y, taille.z));
-        matTransform = MatrixMultiply(matTransform, MatrixRotateXYZ((Vector3){rotation.x * DEG2RAD, rotation.y * DEG2RAD, rotation.z * DEG2RAD}));
-        matTransform = MatrixMultiply(matTransform, MatrixTranslate(position.x, position.y, position.z));
+        //Matrix matTransform = MatrixIdentity();
+        //matTransform = MatrixMultiply(matTransform, MatrixScale(taille.x, taille.y, taille.z));
+        //matTransform = MatrixMultiply(matTransform, MatrixRotateXYZ((Vector3){rotation.x * DEG2RAD, rotation.y * DEG2RAD, rotation.z * DEG2RAD}));
+        //matTransform = MatrixMultiply(matTransform, MatrixTranslate(position.x, position.y, position.z));
 
         //injecte dans modele
         modele->transform = GetMatriceMonde();
