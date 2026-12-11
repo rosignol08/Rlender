@@ -938,10 +938,14 @@ void Dessiner_Inspecteur(SceneManager& La_scene, EditorContext& Les_variables, P
                 //    }
                 //    Les_variables.flag_changements = true;
                 //}
-                Vector3 rotAvant = objet->rotation;
-                if (ImGui::DragFloat3("Rotation", &objet->rotation.x, 1.0f)) {
-                    Vector3 delta = Vector3Subtract(objet->rotation, rotAvant);
-                    objet->AppliquerRotationDelta(delta);
+                //Vector3 rotAvant = objet->rotation;
+                //if (ImGui::DragFloat3("Rotation", &objet->rotation.x, 1.0f)) {
+                //    Vector3 delta = Vector3Subtract(objet->rotation, rotAvant);
+                //    objet->AppliquerRotationDelta(delta);
+                //    Les_variables.flag_changements = true;
+                //}
+                if (ImGui::Button("Reset")) {
+                    objet->SetRotationEuler({0.0f, 0.0f, 0.0f});
                     Les_variables.flag_changements = true;
                 }
                 
@@ -950,9 +954,17 @@ void Dessiner_Inspecteur(SceneManager& La_scene, EditorContext& Les_variables, P
                     Les_variables.flag_changements = true;
                 }
 
-                if(ImGui::DragFloat("Puissance", &objet->puissance, 0.1f, 0.0f, 100.0f)){
+                if(ImGui::DragFloat("Puissance", &objet->puissance, 0.1f, 1.0f,0.0f)){
                     Les_variables.flag_changements = true;
                 }
+                if(ImGui::DragFloat("Ombre Max", &objet->far_ombre, 0.1f, 1.0f,0.0f)){
+                    Les_variables.flag_changements = true;
+                }
+                if(ImGui::DragFloat("Ombre Min", &objet->near_ombre, 0.1f, 1.0f, 0.0f)){
+                    Les_variables.flag_changements = true;
+                }
+                
+                
 
                 if (ImGui::Checkbox("Allumée", &objet->est_allume)) {
                     Les_variables.flag_changements = true;
@@ -969,10 +981,14 @@ void Dessiner_Inspecteur(SceneManager& La_scene, EditorContext& Les_variables, P
                 //    }
                 //    Les_variables.flag_changements = true;
                 //}
-                Vector3 rotAvant = objet->rotation;
-                if (ImGui::DragFloat3("Rotation", &objet->rotation.x, 1.0f)) {
-                    Vector3 delta = Vector3Subtract(objet->rotation, rotAvant);
-                    objet->AppliquerRotationDelta(delta);
+                //Vector3 rotAvant = objet->rotation;
+                //if (ImGui::DragFloat3("Rotation", &objet->rotation.x, 1.0f)) {
+                //    Vector3 delta = Vector3Subtract(objet->rotation, rotAvant);
+                //    objet->AppliquerRotationDelta(delta);
+                //    Les_variables.flag_changements = true;
+                //}
+                if (ImGui::Button("Reset")) {
+                    objet->SetRotationEuler({0.0f, 0.0f, 0.0f});
                     Les_variables.flag_changements = true;
                 }
 
@@ -981,6 +997,12 @@ void Dessiner_Inspecteur(SceneManager& La_scene, EditorContext& Les_variables, P
                 }
 
                 if(ImGui::DragFloat("Puissance", &objet->puissance, 0.1f, 0.0f, 100.0f)){
+                    Les_variables.flag_changements = true;
+                }
+                if(ImGui::DragFloat("Ombre Max", &objet->far_ombre, 0.1f, 1.0f,0.0f)){
+                    Les_variables.flag_changements = true;
+                }
+                if(ImGui::DragFloat("Ombre Min", &objet->near_ombre, 0.1f, 1.0f, 0.0f)){
                     Les_variables.flag_changements = true;
                 }
                 if(ImGui::DragFloat("Portée", &objet->porte, 0.1f, 0.0f, 100.0f)){
