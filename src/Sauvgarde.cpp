@@ -94,12 +94,11 @@ void SceneManager::SauvegarderProjet(std::string cheminFichier) {
 
     for (auto &noeud : sceneNodes) {
         SceneNode* actuel = noeud.get();
-
+        std::string type_noeud = actuel->GetType();
         //objet JSON temporaire pour ce noeud là
         nlohmann::json noeud_json;
-        noeud_json["type"] = actuel->type;
+        noeud_json["type"] = type_noeud;
         noeud_json["nom"] = actuel->nom;
-        //noeud_json["isSelected"] = actuel->isSelected;//on s'en fout
 
         //les Vector3 de Raylib en tableaux JSON = [x, y, z]
         noeud_json["position"] = { actuel->position.x, actuel->position.y, actuel->position.z };
@@ -107,9 +106,11 @@ void SceneManager::SauvegarderProjet(std::string cheminFichier) {
         noeud_json["orientation"] = { actuel->orientation.x, actuel->orientation.y, actuel->orientation.z, actuel->orientation.w };
         noeud_json["taille"]   = { actuel->taille.x, actuel->taille.y, actuel->taille.z };
         noeud_json["id_materiau"] = actuel->id_materiau;
+        noeud_json["emetOmbre"] = actuel->emetOmbre;
+        noeud_json["recoitOmbre"] = actuel->recoitOmbre;
         //idem pour la couleur
         noeud_json["couleur"]  = { actuel->couleur.r, actuel->couleur.g, actuel->couleur.b, actuel->couleur.a };
-        if(actuel->type == "camera3D"){
+        if(type_noeud == "camera3D"){
             CameraNode* cam = dynamic_cast<CameraNode*>(actuel);//faut dire que le noeud peut etre une camera
             if (cam != nullptr) {
                 //si c'est une camera faut enregistrer les autre valeurs spécifiques
@@ -120,14 +121,14 @@ void SceneManager::SauvegarderProjet(std::string cheminFichier) {
                 noeud_json["projetction_cam"] = cam->projetction_cam;
             }
         }
-        else if(actuel->type == "camera2D"){
+        else if(type_noeud == "camera2D"){
             Camera2DNode* cam = dynamic_cast<Camera2DNode*>(actuel);//faut dire que le noeud peut etre une camera
             if (cam != nullptr) {
                 noeud_json["zoom_camera"] = cam->zoom_camera;
             }
         }
         //si c'est une lumière :
-        else if(actuel->type == "SoleilNode"){
+        else if(type_noeud == "SoleilNode"){
             SoleilNode* sol = dynamic_cast<SoleilNode*>(actuel);//faut dire que le noeud peut etre un soleil
             if (sol != nullptr) {
                 noeud_json["couleur_lumiere"] = {sol->couleur_lumiere.x,sol->couleur_lumiere.y,sol->couleur_lumiere.z};
@@ -139,7 +140,7 @@ void SceneManager::SauvegarderProjet(std::string cheminFichier) {
                 noeud_json["far_ombre"] = sol->far_ombre;
             }
         }
-        else if(actuel->type == "SpotNode"){
+        else if(type_noeud == "SpotNode"){
             SpotNode* spot = dynamic_cast<SpotNode*>(actuel);//faut dire que le noeud peut etre un soleil
             if (spot != nullptr) {
                 noeud_json["couleur_lumiere"] = {spot->couleur_lumiere.x,spot->couleur_lumiere.y,spot->couleur_lumiere.z};
@@ -154,22 +155,7 @@ void SceneManager::SauvegarderProjet(std::string cheminFichier) {
                 noeud_json["angle_interieur"] = spot->angle_interieur;
             }
         }
-        else if(actuel->type == "SpotNode"){
-            SpotNode* spot = dynamic_cast<SpotNode*>(actuel);//faut dire que le noeud peut etre un soleil
-            if (spot != nullptr) {
-                noeud_json["couleur_lumiere"] = {spot->couleur_lumiere.x,spot->couleur_lumiere.y,spot->couleur_lumiere.z};
-                noeud_json["puissance_lumiere"] = spot->puissance;
-                noeud_json["est_allume"] = spot->est_allume;
-                noeud_json["ombre_active"] = spot->Ombre;
-                noeud_json["res_shadowmap"] = spot->res_shadowmap;
-                noeud_json["near_ombre"] = spot->near_ombre;
-                noeud_json["far_ombre"] = spot->far_ombre;
-                noeud_json["porte"] = spot->porte;
-                noeud_json["angle"] = spot->angle;
-                noeud_json["angle_interieur"] = spot->angle_interieur;
-            }
-        }
-        else if(actuel->type == "AreaLightNode"){
+        else if(type_noeud == "AreaLightNode"){
             AreaLightNode* area = dynamic_cast<AreaLightNode*>(actuel);//faut dire que le noeud peut etre un soleil
             if (area != nullptr) {
                 noeud_json["couleur_lumiere"] = {area->couleur_lumiere.x,area->couleur_lumiere.y,area->couleur_lumiere.z};
@@ -178,7 +164,7 @@ void SceneManager::SauvegarderProjet(std::string cheminFichier) {
                 noeud_json["porte"] = area->porte;
             }
         }
-        else if (actuel->type == "LightNode") {
+        else if (type_noeud == "LightNode") {
             LightNode* lumiere = dynamic_cast<LightNode*>(actuel);
             if (lumiere != nullptr) {
                 noeud_json["puissance_lumiere"] = lumiere->puissance;
@@ -187,12 +173,49 @@ void SceneManager::SauvegarderProjet(std::string cheminFichier) {
                 noeud_json["intensite_lumiere"] = lumiere->intensite;//rayon d'atténuation
             }
         }
-        else if(actuel->type == "ModeleNode"){
+        else if(type_noeud == "ModeleNode"){
             ModeleNode* modele = dynamic_cast<ModeleNode*>(actuel);
             if(modele != nullptr){
                 noeud_json["chemin_modele"] = modele->chemin_modele;
             }
-        }else{continue;}
+        }
+        else if(type_noeud == "CubeNode"){
+            //CubeNode* cube = dynamic_cast<CubeNode*>(actuel);//ça sert à rien de cast vu qu'il a rien de special le cube
+        }
+        else if(type_noeud == "SphereNode"){
+            SphereNode* sphere = dynamic_cast<SphereNode*>(actuel);
+            if(sphere != nullptr){
+                noeud_json["rayon"] = sphere->rayon;
+                noeud_json["slices"] = sphere->slices;
+                noeud_json["ring"] = sphere->ring;
+            }
+        }
+        else if(type_noeud == "PlaneNode"){
+            PlaneNode* plan = dynamic_cast<PlaneNode*>(actuel);
+            if(plan != nullptr){
+                noeud_json["width"] = plan->width;
+                noeud_json["length"] = plan->length;
+                noeud_json["resX"] = plan->resX;
+                noeud_json["resZ"] = plan->resZ;
+            }
+        }
+        else if(type_noeud == "CylinderNode"){
+            CylinderNode* cyl = dynamic_cast<CylinderNode*>(actuel);
+            if(cyl != nullptr){
+                noeud_json["radius"] = cyl->radius;
+                noeud_json["height"] = cyl->height;
+                noeud_json["slices"] = cyl->slices;
+            }
+        }
+        else if(type_noeud == "ConeNode"){
+            ConeNode* cone = dynamic_cast<ConeNode*>(actuel);
+            if(cone != nullptr){
+                noeud_json["radius"] = cone->radius;
+                noeud_json["height"] = cone->height;
+                noeud_json["slices"] = cone->slices;
+            }
+        }
+        else{continue;}
         //ajout du noeud à la sauvgarde du projet
         projet_json["noeuds"].push_back(noeud_json);
     }
@@ -242,8 +265,7 @@ void SceneManager::ChargerProjet(std::string cheminFichier){
     try {
         file >> projet_json; //on parse le fichier en mémoire avant d'écraser la scène
     } catch (const nlohmann::json::parse_error& erreur) {
-        std::cerr << "Erreur : fichier JSON invalide pour " << cheminFichier
-                  << " (" << erreur.what() << ")" << std::endl;
+        std::cerr << "Erreur : fichier JSON invalide pour " << cheminFichier << " (" << erreur.what() << ")" << std::endl;
         file.close();
         return;
     }
@@ -310,16 +332,48 @@ void SceneManager::ChargerProjet(std::string cheminFichier){
             continue;
         }
 
-        std::string le_type = element_json["type"].get<std::string>();
+        std::string type_noeud = element_json["type"].get<std::string>();
 
         std::unique_ptr<SceneNode> nouveau_noeud = nullptr;
-        if(le_type == "cube"){
-            nouveau_noeud = std::make_unique<CubeNode>();
+        if(type_noeud == "CubeNode"){
+            auto cube = std::make_unique<CubeNode>();
+            nouveau_noeud = std::move(cube);
+            //ça sert à rien de cast vu qu'il a rien de special le cube
         }
-        else if(le_type == "sphere"){
-            nouveau_noeud = std::make_unique<SphereNode>();
+        else if(type_noeud == "SphereNode"){
+            auto sphere = std::make_unique<SphereNode>();
+            if (element_json.contains("rayon")) sphere->rayon = element_json["rayon"];
+            if (element_json.contains("slices")) sphere->slices = element_json["slices"];
+            if (element_json.contains("ring")) sphere->ring = element_json["ring"];
+            sphere->ReconstruireMesh();
+            nouveau_noeud = std::move(sphere);
         }
-        else if(le_type == "camera3D"){
+        else if(type_noeud == "PlaneNode"){
+            auto plan = std::make_unique<PlaneNode>();
+            if (element_json.contains("width")) plan->width = element_json["width"];
+            if (element_json.contains("length")) plan->length = element_json["length"];
+            if (element_json.contains("resX")) plan->resX = element_json["resX"];
+            if (element_json.contains("resZ")) plan->resZ = element_json["resZ"];
+            plan->ReconstruireMesh();
+            nouveau_noeud = std::move(plan);
+        }
+        else if(type_noeud == "CylinderNode"){
+            auto cyl = std::make_unique<CylinderNode>();
+            if (element_json.contains("radius")) cyl->radius = element_json["radius"];
+            if (element_json.contains("height")) cyl->height = element_json["height"];
+            if (element_json.contains("slices")) cyl->slices = element_json["slices"];
+            cyl->ReconstruireMesh();
+            nouveau_noeud = std::move(cyl);
+        }
+        else if(type_noeud == "ConeNode"){
+            auto cone = std::make_unique<ConeNode>();
+            if (element_json.contains("radius")) cone->radius = element_json["radius"];
+            if (element_json.contains("height")) cone->height = element_json["height"];
+            if (element_json.contains("slices")) cone->slices = element_json["slices"];
+            cone->ReconstruireMesh();
+            nouveau_noeud = std::move(cone);
+        }
+        else if(type_noeud == "camera3D"){
             if (!element_json.contains("target") || !element_json["target"].is_array() ||
                 !element_json.contains("fovy") || !element_json.contains("mode_camera") ||
                 !element_json.contains("projetction_cam")) {
@@ -336,7 +390,7 @@ void SceneManager::ChargerProjet(std::string cheminFichier){
             cam->projetction_cam = element_json["projetction_cam"];
             nouveau_noeud = std::move(cam);//faut le mettre dans le pointeur generique
         }
-        else if(le_type == "camera2D"){//pareil c'est une camera donc on stoque
+        else if(type_noeud == "camera2D"){//pareil c'est une camera donc on stoque
             if (!element_json.contains("zoom_camera")) {
                 continue;
             }
@@ -345,7 +399,7 @@ void SceneManager::ChargerProjet(std::string cheminFichier){
             cam->zoom_camera = element_json["zoom_camera"];
             nouveau_noeud = std::move(cam);
         }
-        else if (le_type == "SoleilNode") {
+        else if (type_noeud == "SoleilNode") {
             auto sol = std::make_unique<SoleilNode>();
             if (element_json.contains("couleur_lumiere")) {
                 sol->couleur_lumiere = { element_json["couleur_lumiere"][0], element_json["couleur_lumiere"][1], element_json["couleur_lumiere"][2] };
@@ -364,7 +418,7 @@ void SceneManager::ChargerProjet(std::string cheminFichier){
             if (element_json.contains("far_ombre")) sol->far_ombre = element_json["far_ombre"];
             nouveau_noeud = std::move(sol);
         }
-        else if (le_type == "SpotNode") {
+        else if (type_noeud == "SpotNode") {
             auto spot = std::make_unique<SpotNode>();
             if (element_json.contains("couleur_lumiere")) {
                 spot->couleur_lumiere = { element_json["couleur_lumiere"][0], element_json["couleur_lumiere"][1], element_json["couleur_lumiere"][2] };
@@ -386,7 +440,7 @@ void SceneManager::ChargerProjet(std::string cheminFichier){
             if (element_json.contains("angle_interieur")) spot->angle_interieur = element_json["angle_interieur"];
             nouveau_noeud = std::move(spot);
         }
-        else if (le_type == "AreaLightNode") {
+        else if (type_noeud == "AreaLightNode") {
             auto area = std::make_unique<AreaLightNode>();
             if (element_json.contains("couleur_lumiere")) {
                 area->couleur_lumiere = { element_json["couleur_lumiere"][0], element_json["couleur_lumiere"][1], element_json["couleur_lumiere"][2] };
@@ -396,7 +450,7 @@ void SceneManager::ChargerProjet(std::string cheminFichier){
             if (element_json.contains("porte")) area->porte = element_json["porte"];           
             nouveau_noeud = std::move(area);
         }
-        else if (le_type == "LightNode") {
+        else if (type_noeud == "LightNode") {
             auto lum = std::make_unique<LightNode>();
             if (element_json.contains("puissance_lumiere")) lum->puissance = element_json["puissance_lumiere"];
             if (element_json.contains("intensite_lumiere")) lum->intensite = element_json["intensite_lumiere"];
@@ -405,7 +459,7 @@ void SceneManager::ChargerProjet(std::string cheminFichier){
                 lum->couleur_lumiere = { element_json["couleur_lumiere"][0], element_json["couleur_lumiere"][1], element_json["couleur_lumiere"][2] };
             }
             nouveau_noeud = std::move(lum);
-        }else if(le_type == "ModeleNode"){
+        }else if(type_noeud == "ModeleNode"){
             auto mod = std::make_unique<ModeleNode>();
             if(element_json.contains("chemin_modele")){
                 mod->chemin_modele = element_json["chemin_modele"];
@@ -428,7 +482,7 @@ void SceneManager::ChargerProjet(std::string cheminFichier){
             continue;
         }
 
-        nouveau_noeud->GetType() = le_type;
+        nouveau_noeud->type = type_noeud;
         nouveau_noeud->nom = element_json["nom"];
         nouveau_noeud->isSelected = element_json.value("isSelected", false);
         //pour la couleur faut voir comment je fait passer ça on va dire un tableau de 4 float
@@ -462,6 +516,8 @@ void SceneManager::ChargerProjet(std::string cheminFichier){
         nouveau_noeud->taille.x = element_json["taille"][0];
         nouveau_noeud->taille.y = element_json["taille"][1];
         nouveau_noeud->taille.z = element_json["taille"][2];
+        nouveau_noeud->emetOmbre   = element_json.value("emetOmbre", true); //true pour retrocompatibilité
+        nouveau_noeud->recoitOmbre = element_json.value("recoitOmbre", true);
         if (element_json.contains("id_materiau")) {
             nouveau_noeud->id_materiau = element_json["id_materiau"];
         } else {
@@ -479,3 +535,5 @@ void SceneManager::ChargerProjet(std::string cheminFichier){
         }
     }
 }
+
+
