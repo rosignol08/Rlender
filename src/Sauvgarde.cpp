@@ -277,37 +277,38 @@ void SceneManager::ChargerProjet(std::string cheminFichier){
     }
 
     banque_materiaux.NettoyerTout();
+    if (projet_json.contains("materiaux") && projet_json["materiaux"].is_array()){
+        for (auto& element_json : projet_json["materiaux"]) {
+            if (!element_json.is_object()) {
+                continue;
+            }
 
-    for (auto& element_json : projet_json["materiaux"]) {
-        if (!element_json.is_object()) {
-            continue;
+            DataMateriel * pointeur_element = banque_materiaux.GetMateriau(banque_materiaux.CreerMateriau(element_json["nom"]));
+            pointeur_element->identifiant = element_json["identifiant"];
+            pointeur_element->couleurAlbedo.r = element_json["couleurAlbedo"][0];
+            pointeur_element->couleurAlbedo.g = element_json["couleurAlbedo"][1];
+            pointeur_element->couleurAlbedo.b = element_json["couleurAlbedo"][2];
+            pointeur_element->couleurAlbedo.a = element_json["couleurAlbedo"][3];
+
+            pointeur_element->chemins_textures = element_json["chemins_textures"];
+            pointeur_element->nom_shader_actuel = element_json["nom_shader_actuel"];
+
         }
-        
-        DataMateriel * pointeur_element = banque_materiaux.GetMateriau(banque_materiaux.CreerMateriau(element_json["nom"]));
-        pointeur_element->identifiant = element_json["identifiant"];
-        pointeur_element->couleurAlbedo.r = element_json["couleurAlbedo"][0];
-        pointeur_element->couleurAlbedo.g = element_json["couleurAlbedo"][1];
-        pointeur_element->couleurAlbedo.b = element_json["couleurAlbedo"][2];
-        pointeur_element->couleurAlbedo.a = element_json["couleurAlbedo"][3];
-
-        pointeur_element->chemins_textures = element_json["chemins_textures"];
-        pointeur_element->nom_shader_actuel = element_json["nom_shader_actuel"];
-        
-    }
-    for(auto & elem : banque_materiaux.GetTousLesMateriaux()){
-        //load toutes les textures
-        for (auto & kv : elem.chemins_textures) {
-            if (!kv.second.empty()) {
-                banque_materiaux.ChargerTextureAlbedo(elem.identifiant, kv.second);
+        for(auto & elem : banque_materiaux.GetTousLesMateriaux()){
+            //load toutes les textures
+            for (auto & kv : elem.chemins_textures) {
+                if (!kv.second.empty()) {
+                    banque_materiaux.ChargerTextureAlbedo(elem.identifiant, kv.second);
+                }
+            }
+            if (elem.textureAlbedo.id == 0) {//ça recree la texture de base 1X1
+                Image img_blanche = GenImageColor(1, 1, WHITE);
+                elem.textureAlbedo = LoadTextureFromImage(img_blanche);
+                UnloadImage(img_blanche);
             }
         }
-        if (elem.textureAlbedo.id == 0) {//ça recree la texture de base 1X1
-            Image img_blanche = GenImageColor(1, 1, WHITE);
-            elem.textureAlbedo = LoadTextureFromImage(img_blanche);
-            UnloadImage(img_blanche);
-        }
-    }
 
+    }
     //securité et retrocompatibilitée meme si le logiciel est pas encore sorti
     if (banque_materiaux.GetMateriau(0) == nullptr) {//au cas ou on a pas de materiel de base
         int id = banque_materiaux.CreerMateriau("Materiau_Defaut");
