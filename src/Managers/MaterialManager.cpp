@@ -25,12 +25,13 @@ int ManagerMateriel::CreerMateriau(const std::string& nom) {
 }
 
 DataMateriel* ManagerMateriel::GetMateriau(int id) {
-    if (id >= 0 && id < liste_materiaux.size()) {
-        return &liste_materiaux[id];
+    for (auto& elem : liste_materiaux) {
+        if (elem.identifiant == id) {
+            return &elem;
+        }
     }
     return nullptr;
 }
-
 DataMateriel* ManagerMateriel::GetMateriau(const std::string& nom){
     for(auto & elem : liste_materiaux) {
         if(elem.nom == nom){

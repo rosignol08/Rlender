@@ -131,7 +131,7 @@ void SceneManager::SauvegarderProjet(std::string cheminFichier) {
             if (sol != nullptr) {
                 noeud_json["puissance_lumiere"] = sol->puissance;
                 noeud_json["couleur_lumiere"] = {sol->couleur_lumiere.x,sol->couleur_lumiere.y,sol->couleur_lumiere.z};                
-                noeud_json["active_lumiere"] = sol->est_allume;
+                noeud_json["est_allume"] = sol->est_allume;
             }
         }
         if (actuel->type == "LightNode") {
@@ -139,7 +139,7 @@ void SceneManager::SauvegarderProjet(std::string cheminFichier) {
             if (lumiere != nullptr) {
                 noeud_json["puissance_lumiere"] = lumiere->puissance;
                 noeud_json["couleur_lumiere"] = {lumiere->couleur_lumiere.x,lumiere->couleur_lumiere.y,lumiere->couleur_lumiere.z};
-                noeud_json["active_lumiere"] = lumiere->est_allume;
+                noeud_json["est_allume"] = lumiere->est_allume;
                 noeud_json["intensite_lumiere"] = lumiere->intensite;//rayon d'atténuation
             }
         }
@@ -231,7 +231,26 @@ void SceneManager::ChargerProjet(std::string cheminFichier){
     for(auto & elem : banque_materiaux.GetTousLesMateriaux()){
         //load toutes les textures
         for (auto & kv : elem.chemins_textures) {
-            banque_materiaux.ChargerTextureAlbedo(elem.identifiant, kv.second);
+            if (!kv.second.empty()) {
+                banque_materiaux.ChargerTextureAlbedo(elem.identifiant, kv.second);
+            }
+        }
+        if (elem.textureAlbedo.id == 0) {//ça recree la texture de base 1X1
+            Image img_blanche = GenImageColor(1, 1, WHITE);
+            elem.textureAlbedo = LoadTextureFromImage(img_blanche);
+            UnloadImage(img_blanche);
+        }
+    }
+
+    //securité et retrocompatibilitée meme si le logiciel est pas encore sorti
+    if (banque_materiaux.GetMateriau(0) == nullptr) {//au cas ou on a pas de materiel de base
+        int id = banque_materiaux.CreerMateriau("Materiau_Defaut");
+        DataMateriel* mat_defaut = banque_materiaux.GetMateriau(id);
+        if (mat_defaut) {
+            mat_defaut->identifiant = 0;
+            Image img_blanche = GenImageColor(1, 1, WHITE);
+            mat_defaut->textureAlbedo = LoadTextureFromImage(img_blanche);
+            UnloadImage(img_blanche);
         }
     }
 
@@ -284,18 +303,60 @@ void SceneManager::ChargerProjet(std::string cheminFichier){
         }
         else if (le_type == "SoleilNode") {
             auto sol = std::make_unique<SoleilNode>();
-            if (element_json.contains("puissance_lumiere")) sol->puissance = element_json["puissance_lumiere"];
-            if (element_json.contains("active_lumiere")) sol->est_allume = element_json["active_lumiere"];
             if (element_json.contains("couleur_lumiere")) {
                 sol->couleur_lumiere = { element_json["couleur_lumiere"][0], element_json["couleur_lumiere"][1], element_json["couleur_lumiere"][2] };
             }
+            if (element_json.contains("puissance_lumiere")) sol->puissance = element_json["puissance_lumiere"];
+            if (element_json.contains("est_allume")) sol->est_allume = element_json["est_allume"];
+            if (element_json.contains("ombre_active")) sol->Ombre = element_json["ombre_active"];
+            if (element_json.contains("res_shadowmap")) {
+                int res = element_json["res_shadowmap"];
+                if (res != sol->res_shadowmap) {
+                    sol->res_shadowmap = res;
+                    sol->changement_shadowmap(); //maj de la RenderTexture2D a la taille
+                }
+            }
+            if (element_json.contains("near_ombre")) sol->near_ombre = element_json["near_ombre"];
+            if (element_json.contains("far_ombre")) sol->far_ombre = element_json["far_ombre"];
             nouveau_noeud = std::move(sol);
+        }
+        else if (le_type == "SpotNode") {
+            auto spot = std::make_unique<SpotNode>();
+            if (element_json.contains("couleur_lumiere")) {
+                spot->couleur_lumiere = { element_json["couleur_lumiere"][0], element_json["couleur_lumiere"][1], element_json["couleur_lumiere"][2] };
+            }
+            if (element_json.contains("puissance_lumiere")) spot->puissance = element_json["puissance_lumiere"];
+            if (element_json.contains("est_allume")) spot->est_allume = element_json["est_allume"];
+            if (element_json.contains("ombre_active")) spot->Ombre = element_json["ombre_active"];
+            if (element_json.contains("res_shadowmap")) {
+                int res = element_json["res_shadowmap"];
+                if (res != spot->res_shadowmap) {
+                    spot->res_shadowmap = res;
+                    spot->changement_shadowmap(); //maj de la RenderTexture2D a la taille
+                }
+            }
+            if (element_json.contains("near_ombre")) spot->near_ombre = element_json["near_ombre"];
+            if (element_json.contains("far_ombre")) spot->far_ombre = element_json["far_ombre"];
+            if (element_json.contains("porte")) spot->porte = element_json["porte"];
+            if (element_json.contains("angle")) spot->angle = element_json["angle"];
+            if (element_json.contains("angle_interieur")) spot->angle_interieur = element_json["angle_interieur"];
+            nouveau_noeud = std::move(spot);
+        }
+        else if (le_type == "AreaLightNode") {
+            auto area = std::make_unique<AreaLightNode>();
+            if (element_json.contains("couleur_lumiere")) {
+                area->couleur_lumiere = { element_json["couleur_lumiere"][0], element_json["couleur_lumiere"][1], element_json["couleur_lumiere"][2] };
+            }
+            if (element_json.contains("puissance_lumiere")) area->puissance = element_json["puissance_lumiere"];
+            if (element_json.contains("est_allume")) area->est_allume = element_json["est_allume"];
+            if (element_json.contains("porte")) area->porte = element_json["porte"];           
+            nouveau_noeud = std::move(area);
         }
         else if (le_type == "LightNode") {
             auto lum = std::make_unique<LightNode>();
             if (element_json.contains("puissance_lumiere")) lum->puissance = element_json["puissance_lumiere"];
             if (element_json.contains("intensite_lumiere")) lum->intensite = element_json["intensite_lumiere"];
-            if (element_json.contains("active_lumiere")) lum->est_allume = element_json["active_lumiere"];
+            if (element_json.contains("est_allume")) lum->est_allume = element_json["est_allume"];
             if (element_json.contains("couleur_lumiere")) {
                 lum->couleur_lumiere = { element_json["couleur_lumiere"][0], element_json["couleur_lumiere"][1], element_json["couleur_lumiere"][2] };
             }
@@ -335,9 +396,25 @@ void SceneManager::ChargerProjet(std::string cheminFichier){
         nouveau_noeud->position.x = element_json["position"][0];
         nouveau_noeud->position.y = element_json["position"][1];
         nouveau_noeud->position.z = element_json["position"][2];
+        //rotation
         nouveau_noeud->rotation.x = element_json["rotation"][0];
         nouveau_noeud->rotation.y = element_json["rotation"][1];
         nouveau_noeud->rotation.z = element_json["rotation"][2];
+        if (element_json.contains("orientation")) {
+            nouveau_noeud->orientation = {
+                element_json["orientation"][0],
+                element_json["orientation"][1],
+                element_json["orientation"][2],
+                element_json["orientation"][3]
+            };
+        } else {
+            //rétrocompatibilité si fichier contient que "rotation"
+            nouveau_noeud->orientation = QuaternionFromEuler(
+                nouveau_noeud->rotation.x * DEG2RAD,
+                nouveau_noeud->rotation.y * DEG2RAD,
+                nouveau_noeud->rotation.z * DEG2RAD
+            );
+        }
         nouveau_noeud->taille.x = element_json["taille"][0];
         nouveau_noeud->taille.y = element_json["taille"][1];
         nouveau_noeud->taille.z = element_json["taille"][2];
