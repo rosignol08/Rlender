@@ -26,10 +26,3 @@ class LightNode : public SceneNode{
         }
         BoundingBox GetBoiteCollision() override;
 };
-
-//fonction utilitaire pour les lumieres
-//Copyright (c) 2023-2025 TheManTheMythTheGameDev (@TheManTheMythTheGameDev)
-static RenderTexture2D LoadShadowmapRenderTexture(int width, int height);
-
-// Unload shadowmap render texture from GPU memory (VRAM)
-static void UnloadShadowmapRenderTexture(RenderTexture2D target);

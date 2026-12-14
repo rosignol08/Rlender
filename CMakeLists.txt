@@ -8,6 +8,7 @@ set(SRCS
     src/main.cpp
     src/CodeGenerator.cpp
     src/Sauvgarde.cpp
+    src/Animation.cpp
     src/Managers/SceneManager.cpp
     src/Managers/ShaderManager.cpp
     src/Managers/MaterialManager.cpp

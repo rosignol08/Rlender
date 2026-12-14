@@ -13,8 +13,6 @@ SpotNode::SpotNode(){
     ombre_cam.position = {0.0f, 0.0f, 0.0f};//ça va etre change apres mais oklm securite
     ombre_cam.fovy = angle;
     ombre_cam.up = {0,1,0};
-    near_ombre = 0.5f;
-    far_ombre  = porte;
     changement_shadowmap();
 }
 
@@ -45,8 +43,7 @@ void SpotNode::Update(EditorContext& variables){
     this->ombre_cam.target = Vector3Add(position, dir_norm);
     
     this->ombre_cam.fovy = angle;
-    near_ombre = 0.5f;
-    far_ombre  = porte;
+    
 
     if (fabs(dir_norm.x) < 0.001f && fabs(dir_norm.z) < 0.001f) {
         this->ombre_cam.up = Vector3{ 0.0f, 0.0f, -1.0f }; //triche en mettant le Up sur Z

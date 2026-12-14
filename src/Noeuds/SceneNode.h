@@ -1,3 +1,4 @@
+#pragma once
 #include <string>
 #include <sstream> //pour std::stringstream
 #include <iostream>
@@ -11,8 +12,6 @@
 #include <rlgl.h>
 #include "../Managers/MaterialManager.h"
 #include "../Managers/ModelManager.h"
-
-#pragma once
 
 //la classe pour representer un objets de la scene
 class SceneNode {
@@ -310,3 +309,10 @@ std::string GenererCodeComplet(const std::vector<std::unique_ptr<SceneNode>>& no
 
 std::string FormaterNomModele(const std::string& chemin);
 std::string FormaterNomVariableShader(const std::string& nomBrut);
+
+//fonction utilitaire pour les lumieres
+//Copyright (c) 2023-2025 TheManTheMythTheGameDev (@TheManTheMythTheGameDev)
+RenderTexture2D LoadShadowmapRenderTexture(int width, int height);
+
+// Unload shadowmap render texture from GPU memory (VRAM)
+void UnloadShadowmapRenderTexture(RenderTexture2D target);

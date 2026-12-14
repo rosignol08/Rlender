@@ -13,6 +13,7 @@
 #include "../Noeuds/SoleilNode.h"
 #include "../Noeuds/SpotNode.h"
 #include "../Noeuds/AreaLightNode.h"
+#include "../Animation.h"
 
 #pragma once
 /*
@@ -29,6 +30,9 @@ class SceneManager{
         ManagerMateriel banque_materiaux;//la banque des materiaux
         ShaderManager shaderManager;//les shaders
         ManagerModele banque_modeles;//pour stoquer les modeles
+        AnimationClip clip_actif;//TODO passer en vecteur pour plusieurs animation d'objets
+        void       CapturerClesTransformSelection();
+        void       MettreAJourAnimation();
         void       GenererOmbres(EditorContext& variables);//pour gerer les ombres
         void       DrawScene(EditorContext& variables, bool drawGizmos); //une boucle qui parcours les noeuds et les dessines chacuns
         void       Update(Camera3D& camera_editeur, EditorContext& variables);//la fonction pour les animation shaders etc

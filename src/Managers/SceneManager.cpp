@@ -1,6 +1,33 @@
 #include "SceneManager.h"
 
-//#include <GL/gl.h> 
+//#include <GL/gl.h>
+
+void SceneManager::CapturerClesTransformSelection() {
+    if (noeudSelectionne.empty()) return;
+    SceneNode* sel = noeudSelectionne[0];
+    float t = clip_actif.temps_actuel;
+
+    clip_actif.ObtenirOuCreerPiste(sel->nom, ProprieteAnimable::Position).AjouterCleVec3(t, sel->position);
+    clip_actif.ObtenirOuCreerPiste(sel->nom, ProprieteAnimable::Rotation).AjouterCleQuat(t, sel->orientation);
+    clip_actif.ObtenirOuCreerPiste(sel->nom, ProprieteAnimable::Taille).AjouterCleVec3(t, sel->taille);
+}
+
+void SceneManager::MettreAJourAnimation() {
+    if (!clip_actif.en_lecture) return;
+
+    clip_actif.temps_actuel += GetFrameTime();
+    if (clip_actif.temps_actuel > clip_actif.duree) {
+        if (clip_actif.boucle && clip_actif.duree > 0.0f) {
+            clip_actif.temps_actuel = std::fmod(clip_actif.temps_actuel, clip_actif.duree);
+        } else {
+            clip_actif.temps_actuel = clip_actif.duree;
+            clip_actif.en_lecture = false;
+        }
+    }
+    clip_actif.Appliquer(sceneNodes);
+}
+
+
 void SceneManager::GenererOmbres(EditorContext& variables) {
     for (auto& noeud : sceneNodes) {
         noeud->GenererOmbreEditeur(variables, sceneNodes);
@@ -13,13 +40,7 @@ template <typename T>
 static float GetPorteeLumiere(const T* lum) { return lum->porte; }
 
 template <typename T>
-static std::vector<T*> CollecterLumieresActives(
-    const std::vector<std::unique_ptr<SceneNode>>& nodes,
-    const std::string& typeCible,
-    Vector3 camPos,
-    int maxActives,
-    float margeVue = 30.0f)
-{
+static std::vector<T*> CollecterLumieresActives( const std::vector<std::unique_ptr<SceneNode>>& nodes, const std::string& typeCible, Vector3 camPos, int maxActives, float margeVue = 30.0f){
     struct Candidat {
         T* ptr;
         float distSq;
@@ -124,7 +145,7 @@ void SceneManager::Update(Camera3D& camera_editeur, EditorContext& variables){
     const int MAX_SPOTS_ACTIFS   = 32;
     const int MAX_AREAS_ACTIVES  = 32;
     const int MAX_OMBRES_SPOTS   = 4;//pas plus psk on a pas assez de sampler2D sur les bébé gpu :(
-    
+    MettreAJourAnimation();//les anims
     variables.variables_globales["sunPower"] = 0.0f;
     variables.variables_globales["temps"] = (float)GetTime(); //normalement c'est un double mais osef
     variables.variables_globales["viewPos"] = camera_editeur.position;//le point de vue de la vraie camera

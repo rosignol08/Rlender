@@ -34,10 +34,3 @@ class LumiereOmbreNode : public SceneNode {
         std::string GetShadowUnbindCode() override;
         std::string GetCleanupCode()override;
 };
-
-//fonction utilitaire pour les lumieres
-//Copyright (c) 2023-2025 TheManTheMythTheGameDev (@TheManTheMythTheGameDev)
-RenderTexture2D LoadShadowmapRenderTexture(int width, int height);
-
-// Unload shadowmap render texture from GPU memory (VRAM)
-void UnloadShadowmapRenderTexture(RenderTexture2D target);

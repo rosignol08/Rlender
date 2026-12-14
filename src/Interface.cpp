@@ -963,6 +963,10 @@ void Dessiner_Inspecteur(SceneManager& La_scene, EditorContext& Les_variables, P
                 if(ImGui::DragFloat("Ombre Min", &objet->near_ombre, 0.1f, 1.0f, 0.0f)){
                     Les_variables.flag_changements = true;
                 }
+                if(ImGui::DragInt("Résolution", &objet->res_shadowmap, 1,0, INT32_MAX)){
+                    Les_variables.flag_changements = true;
+                    objet->changement_shadowmap();
+                }
                 
                 
 
@@ -1014,6 +1018,11 @@ void Dessiner_Inspecteur(SceneManager& La_scene, EditorContext& Les_variables, P
 
                 if (ImGui::Checkbox("Allumée", &objet->est_allume)) {
                     Les_variables.flag_changements = true;
+                }
+
+                if(ImGui::DragInt("Résolution", &objet->res_shadowmap, 1,0, INT32_MAX)){
+                    Les_variables.flag_changements = true;
+                    objet->changement_shadowmap();
                 }
 
             }else if(noeuds_selectione[0]->GetType() == "AreaLightNode"){
